@@ -19,6 +19,7 @@ const allowedRoots = new Set([
   "examinations",
   "finance",
   "institution",
+  "notices",
   "students",
 ]);
 

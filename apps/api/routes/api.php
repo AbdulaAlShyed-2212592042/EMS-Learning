@@ -14,6 +14,7 @@ use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\ExaminationController;
 use App\Http\Controllers\ClassroomController;
+use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentAcademicRecordController;
 use App\Http\Controllers\StudentDocumentController;
@@ -226,6 +227,19 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:classroom.write');
             Route::patch('/classroom/assignments/{assignment}', [ClassroomController::class, 'updateAssignment'])
                 ->middleware('permission:classroom.write');
+
+            Route::get('/notices/feed', [NoticeController::class, 'feed'])
+                ->middleware('permission:notices.read');
+            Route::get('/notices', [NoticeController::class, 'index'])
+                ->middleware('permission:notices.read');
+            Route::post('/notices', [NoticeController::class, 'store'])
+                ->middleware('permission:notices.write');
+            Route::get('/notices/{notice}', [NoticeController::class, 'show'])
+                ->middleware('permission:notices.read');
+            Route::patch('/notices/{notice}', [NoticeController::class, 'update'])
+                ->middleware('permission:notices.write');
+            Route::post('/notices/{notice}/read', [NoticeController::class, 'markRead'])
+                ->middleware('permission:notices.read');
             Route::post('/institution/finance-approvers', [InstitutionController::class, 'assignFinanceApprover'])
                 ->middleware('permission:members.manage');
 

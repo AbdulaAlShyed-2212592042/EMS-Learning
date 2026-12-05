@@ -13,6 +13,7 @@ function Navigation() {
     { href: "/academic-records", label: t("Academic records") },
     { href: "/employees", label: t("Teacher and employee management") },
     { href: "/attendance", label: t("Attendance management") },
+    { href: "/notices", label: t("Notice board") },
     { href: "/classroom", label: t("Classroom routines and homework") },
     { href: "/examinations", label: t("Examinations and results") },
     { href: "/roles", label: t("Roles and permissions") },

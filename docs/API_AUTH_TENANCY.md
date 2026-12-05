@@ -288,6 +288,19 @@ Institution administrators can manage institution-owned custom roles through:
 
 Built-in roles cannot be renamed, have permissions changed, or be deleted. Platform permissions cannot be added to institution roles. Custom roles cannot be deleted while assigned. Role assignment and mutations are tenant-scoped and audit logged.
 
+## Notice board
+
+Tenant-scoped notice endpoints provide database-backed institution announcements:
+
+| Method | Path | Required permission |
+|---|---|---|
+| `GET` | `/notices/feed` | `notices.read` |
+| `GET`, `POST` | `/notices` | `notices.read`, `notices.write` |
+| `GET`, `PATCH` | `/notices/{notice}` | `notices.read`, `notices.write` |
+| `POST` | `/notices/{notice}/read` | `notices.read` |
+
+Notices support all/student/parent/teacher/employee/staff audiences, normal/important/emergency priority, draft/published/archived status, publication and expiry timestamps, and read delivery state. External SMS, push, email and WhatsApp delivery are not implemented and require approved providers and credentials.
+
 ## Platform institution approval
 
 Platform endpoints require a global role permission and do not accept a tenant header:

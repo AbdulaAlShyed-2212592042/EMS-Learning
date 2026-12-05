@@ -119,6 +119,7 @@ The [ER diagram](DATA_MODEL.md) is a logical overview. Identity, academic, stude
 - Examination marks preserve raw decimal values and distinguish present, absent, and exempt. Published results are read-only through ordinary marks endpoints.
 - Institution custom roles use the existing membership/role/permission tables. Role public ULIDs, tenant-scoped queries, built-in-role protection, platform-permission exclusion, assignment safeguards, and audit events enforce role management boundaries.
 - Classroom routines and homework are tenant-owned records bound to the same-institution academic session, class, optional section, subject, and optional active employee. Routine overlap and homework date integrity are enforced in the database and API.
+- Notice board records are tenant-owned and audience-filtered. Published notices expose role-appropriate feeds and per-membership read state; external notification delivery is not claimed until a provider adapter is implemented.
 - Review keyboard navigation, focus visibility, labels, contrast, and narrow-screen layouts as part of acceptance.
 
 Detailed screen designs, user journeys, and translated terminology require client review before implementation.

@@ -1228,6 +1228,71 @@ body {
 }
 
 /* Professional workspace polish */
+.notice-feed {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.notice-feed-card {
+  padding: 1.15rem 1.25rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid #8ba69a;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(28 64 51 / 4%);
+}
+
+.notice-priority-important {
+  border-left-color: var(--amber);
+}
+
+.notice-priority-emergency {
+  border-left-color: #a43535;
+  background: linear-gradient(90deg, #fff 0%, #fffafa 100%);
+}
+
+.notice-feed-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.notice-feed-heading h3 {
+  margin: 0.55rem 0 0;
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+
+.notice-feed-heading time {
+  color: var(--muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.notice-feed-card > p {
+  margin: 0.75rem 0;
+  color: #4c6258;
+  line-height: 1.65;
+}
+
+.notice-feed-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #edf1ef;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-transform: capitalize;
+}
+
+.notice-feed-footer .button-secondary {
+  min-height: 36px;
+  padding: 0.45rem 0.75rem;
+}
 :root {
   --ink: #13251e;
   --muted: #66766f;
