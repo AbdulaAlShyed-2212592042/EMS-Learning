@@ -12,6 +12,19 @@ import type { Locale } from "./locale";
 export type { Locale } from "./locale";
 
 const bengali = {
+  "EMS": "EMS",
+  "English": "English",
+  "API:": "API:",
+  "(HTTP": "(HTTP",
+  "Failed:": "ব্যর্থ:",
+  "Administrative screens are hidden for this role. The API independently enforces all permissions.": "এই ভূমিকার জন্য প্রশাসনিক পর্দাগুলো লুকানো। API প্রতিটি অনুমতি আলাদাভাবে কার্যকর করে।",
+  "Absent": "অনুপস্থিত",
+  "Academic record sections": "শিক্ষাগত নথির বিভাগ",
+  "Attendance type": "উপস্থিতির ধরন",
+  "Name, employee ID, phone or department": "নাম, কর্মী আইডি, ফোন বা বিভাগ",
+  "Finance summary": "অর্থের সারসংক্ষেপ",
+  "Name, student ID, phone or guardian": "নাম, শিক্ষার্থী আইডি, ফোন বা অভিভাবক",
+  "Mother, father, guardian": "মা, বাবা, অভিভাবক",
   "API readiness could not be retrieved. Check that the API and its dependencies are running.": "API প্রস্তুতি যাচাই করা যায়নি। API ও এর নির্ভরতাগুলো চালু আছে কি না দেখুন।",
   "Application navigation": "অ্যাপ্লিকেশন নেভিগেশন",
   "Dashboard": "ড্যাশবোর্ড",
