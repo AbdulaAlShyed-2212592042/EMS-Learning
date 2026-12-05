@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-ems}
+      POSTGRES_USER: ${DB_USERNAME:-ems}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env to a local-only password}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    environment:
+      APP_NAME: ${APP_NAME:-EMS}
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_KEY: ${APP_KEY:-}
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-ems}
+      DB_USERNAME: ${DB_USERNAME:-ems}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env to a local-only password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./apps/api:/var/www/html
+      - ./.env:/var/www/html/.env:ro
+      - api_vendor:/var/www/html/vendor
+      - api_storage:/var/www/html/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - php
+        - -r
+        - "exit(file_get_contents('http://127.0.0.1:8000/api/v1/health/ready') === false ? 1 : 0);"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    environment:
+      EMS_API_INTERNAL_URL: http://api:8000/api/v1
+      WATCHPACK_POLLING: "true"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./apps/web:/app
+      - web_node_modules:/app/node_modules
+      - web_next:/app/.next
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+
+  mobile-check:
+    build:
+      context: ./apps/mobile
+      dockerfile: Dockerfile
+    profiles: ["mobile"]
+    volumes:
+      - ./apps/mobile:/workspace/apps/mobile
+      - mobile_build:/workspace/apps/mobile/build
+      - mobile_dart_tool:/workspace/apps/mobile/.dart_tool
+    command: ["sh", "-lc", "flutter pub get && flutter test"]
+
+volumes:
+  postgres_data:
+  api_vendor:
+  api_storage:
+  web_node_modules:
+  web_next:
+  mobile_build:
+  mobile_dart_tool:

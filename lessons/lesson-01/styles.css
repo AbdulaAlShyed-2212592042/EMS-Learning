@@ -1,0 +1,159 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, sans-serif;
+  color: #18312b;
+  background: #f3f7f5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem max(1.25rem, calc((100% - 960px) / 2));
+  background: #ffffff;
+  border-bottom: 1px solid #dce8e2;
+}
+
+.brand {
+  color: #176b52;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
+nav a {
+  color: #28473e;
+  text-decoration: none;
+}
+
+nav a:hover {
+  text-decoration: underline;
+}
+
+main {
+  width: min(100% - 2rem, 960px);
+  margin: 0 auto;
+}
+
+.welcome {
+  padding: 4rem 0 3rem;
+  text-align: center;
+}
+
+.eyebrow {
+  color: #176b52;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+h1 {
+  max-width: 700px;
+  margin: 0 auto 1rem;
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  line-height: 1.1;
+}
+
+.intro {
+  max-width: 560px;
+  margin: 0 auto 1.5rem;
+  color: #4a6259;
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+button {
+  padding: 0.8rem 1.1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #176b52;
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #10513e;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid #e29a32;
+  outline-offset: 3px;
+}
+
+.message {
+  min-height: 1.5rem;
+  color: #176b52;
+  font-weight: 700;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.card,
+.practice {
+  padding: 1.25rem;
+  border: 1px solid #dce8e2;
+  border-radius: 0.75rem;
+  background: #ffffff;
+}
+
+.card h2,
+.practice h2 {
+  margin-top: 0;
+  color: #176b52;
+}
+
+.card p,
+.practice p {
+  margin-bottom: 0;
+  color: #4a6259;
+  line-height: 1.6;
+}
+
+.practice {
+  margin: 1rem 0 3rem;
+}
+
+.site-footer {
+  padding: 1.25rem;
+  background: #e6efea;
+  color: #4a6259;
+  text-align: center;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .site-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}

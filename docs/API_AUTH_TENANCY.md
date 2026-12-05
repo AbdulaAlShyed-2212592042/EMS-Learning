@@ -1,0 +1,284 @@
+# Authentication, Tenancy, Academic, Student, Employee, Attendance, and Finance APIs
+
+This contract documents the implemented identity/onboarding, academic structure, student-management, student progression/academic-record, teacher/employee, attendance, and initial finance APIs. Exams, payroll, and other EMS modules are not described as implemented.
+
+## Setup
+
+Apply the migrations and seed the global permission catalog and platform role:
+
+```powershell
+docker compose exec -T api php artisan migrate --force
+docker compose exec -T api php artisan db:seed --force
+```
+
+Institution registration creates its tenant-local built-in roles and permissions. The initial institution is `pending` until an authorized platform Super Admin approves it.
+
+## Authentication
+
+All endpoints are under `/api/v1`. Login uses an email/password and returns a Sanctum bearer token with a 60-minute expiry. Login is limited to five attempts per minute per source; registration is limited to three. Passwords are hashed, and login attempts are recorded.
+
+### `POST /auth/login`
+
+Request:
+
+```json
+{
+  "email": "admin@example.test",
+  "password": "a-strong-password",
+  "device_name": "web"
+}
+```
+
+Success returns `data.access_token`, `data.token_type`, `data.expires_at`, and a minimal user summary. Invalid credentials return `401` with a generic message.
+
+### `GET /auth/me`
+
+Requires `Authorization: Bearer <token>`. Returns the account and its institution memberships, statuses, and role slugs. Pending institutions are included so their administrators can check onboarding.
+
+### `POST /auth/logout`
+
+Requires a bearer token. Revokes the current token and returns `204 No Content`; other device tokens are not revoked.
+
+## Institution registration and onboarding
+
+### `POST /institutions/register`
+
+Creates an account, a pending institution, an active owner membership, default institution roles, and an audit event in one transaction. It does not issue a token. Required fields:
+
+- `institution_name`
+- `institution_type`: `school`, `college`, or `madrasa`
+- `admin_name`
+- `admin_email`
+- `admin_password` and `admin_password_confirmation` (minimum 12 characters with letters, mixed case, and numbers)
+
+`institution_email` and `institution_phone` are optional. The endpoint returns `201 Created` with public ULIDs and `status: pending`.
+
+### `GET /onboarding/status`
+
+Requires a bearer token. Returns the authenticated user's institution memberships and onboarding status.
+
+## Browser application session
+
+The Next.js browser app does not expose Sanctum tokens to client-side JavaScript:
+
+- `POST /api/auth/login` forwards credentials to Laravel and stores the returned token in an `HttpOnly`, `SameSite=Lax` cookie. The browser receives the user summary and expiry, not the token.
+- `POST /api/auth/logout` revokes the current Laravel token before clearing the cookie.
+- `/api/ems/*` is a same-origin, no-store proxy for allowlisted authentication, academic, student, and employee API paths. It supplies the bearer token server-side and forwards `X-Institution-ID` for tenant operations.
+- Browser UI requests use this proxy. The Laravel API remains the authorization boundary; the proxy does not replace tenant or permission checks.
+
+The cookie is marked `Secure` in production. HTTPS deployment, explicit CSRF defenses, and authenticated browser end-to-end testing are still required before production.
+
+## Tenant-scoped institution API
+
+These endpoints require a bearer token and `X-Institution-ID: <institution-public-ulid>`. The API resolves the institution only if it is active and the authenticated user has an active membership. A missing header returns `400`; a nonexistent, inactive, or non-member institution returns `404`.
+
+| Method | Path | Required permission |
+|---|---|---|
+| `GET` | `/institution` | `institution.read` |
+| `PATCH` | `/institution` | `institution.update` |
+| `GET` | `/institution/members` | `members.read` |
+
+Profile updates accept `name`, `email`, `phone`, and `address`. Tenant membership and role relationships are protected by database constraints. Permission checks run server-side; a denied action returns `403`.
+
+## Academic setup and student management
+
+All routes below require a bearer token, an active institution membership, `X-Institution-ID`, and the listed tenant permission. Student and academic public IDs are ULIDs. The server scopes reads, validation, writes, downloads, and exports to the resolved institution.
+
+| Method | Path | Required permission | Purpose |
+|---|---|---|---|
+| `GET` | `/academic-structure` | `academics.read` | Aggregate years, class levels, sessions, classes/sections, groups, shifts, departments, subjects, current offerings, and class teachers |
+| `GET/POST/PATCH` | `/academic-years[/{year-public-ulid}]` | `academics.read/write` | Search/list, create, or update tenant academic years and lifecycle status |
+| `GET/POST/PATCH` | `/academic-class-levels[/{level-public-ulid}]` | `academics.read/write` | Search/list, create, or update configurable bilingual class levels and display order |
+| `GET/POST/PATCH` | `/academic-sessions[/{session-public-ulid}]` | `academics.read/write` | Search/list, create, or update sessions linked to an academic year |
+| `GET/POST/PATCH` | `/academic-classes[/{class-public-ulid}]` | `academics.read/write` | Search/list, create, or update classes, level, status, and nullable capacity |
+| `POST` | `/academic-classes/{class-public-ulid}/sections` | `academics.write` | Create a section belonging to that class |
+| `PATCH` | `/academic-classes/{class-public-ulid}/sections/{section-public-ulid}` | `academics.write` | Update section name, status, or nullable capacity |
+| `POST/PATCH` | `/academic-groups[/{group-public-ulid}]` | `academics.write` | Create or update a tenant group |
+| `POST/PATCH` | `/academic-shifts[/{shift-public-ulid}]` | `academics.write` | Create or update a tenant shift |
+| `GET/POST/PATCH` | `/academic-departments[/{department-public-ulid}]` | `academics.read/write` | Search/list, create, or update institution departments |
+| `GET/POST/PATCH` | `/academic-subjects[/{subject-public-ulid}]` | `academics.read/write` | Search/list, create, or update subjects with bilingual names, type, optional department, and credit hours |
+| `POST` | `/academic-classes/{class-public-ulid}/subjects` | `academics.write` | Replace active class/session/optional-section subject offerings while preserving ended history |
+| `POST` | `/academic-classes/{class-public-ulid}/class-teacher` | `academics.write` | Assign an active same-tenant teacher to a class/section/session; prior assignment is ended and retained |
+| `GET` | `/academic-reports/enrollment-summary` | `academics.read` | Return active/pending enrollment totals grouped by year/session and class with optional filters |
+| `GET` | `/students` | `students.read` | Search/filter and paginate students |
+| `POST` | `/students` | `students.create` | Submit a pending admission |
+| `GET` | `/students/{student-public-ulid}` | `students.read` | View a profile, guardians, enrollment history, documents, and status history |
+| `PATCH` | `/students/{student-public-ulid}` | `students.update` | Update validated profile information |
+| `POST` | `/students/{student-public-ulid}/approve` | `students.approve` | Approve a pending admission and activate its enrollment |
+| `POST` | `/students/{student-public-ulid}/reject` | `students.approve` | Reject a pending admission with a reason |
+| `POST` | `/students/{student-public-ulid}/transfer` | `students.transfer` | Close the active enrollment and create a new one, retaining history |
+| `POST` | `/students/{student-public-ulid}/withdraw` | `students.withdraw` | Withdraw a student and close the active enrollment |
+| `GET/POST` | `/students/{student-public-ulid}/documents` | `students.documents.read/write` | List/upload private admission documents |
+| `GET` | `/students/{student-public-ulid}/documents/{document-public-ulid}/download` | `students.documents.read` | Authorized private download |
+| `GET/POST` | `/students/{student-public-ulid}/photo` | `students.documents.read/write` | Authorized private photo read/upload |
+| `POST` | `/students/import.csv` | `students.import` | Import up to 1,000 validated CSV rows |
+| `GET` | `/students/export.csv` | `students.export` | Export filtered results as formula-safe CSV |
+
+Academic year, class-level, session, class, department, and subject list endpoints support validated search/filter/pagination parameters. The enrollment report accepts academic year, session, and class filters. Existing sessions are migrated to tenant-owned years; older API clients that omit a year when creating a session use a compatibility year matching the session name. Academic names and levels remain institution-configurable rather than hard-coded for schools, colleges, or madrasas.
+
+Student list filters include `q`, `status`, `academic_session_id`, `class_id`, `section_id`, `page`, and `per_page`. Admission and transfer assignments must reference academic records in the same tenant; a section must belong to the selected class. Student numbers and birth registration numbers are institution-unique. Roll numbers are unique within the institution/session/class/section/group/shift context. Closed/inactive years, sessions, classes, sections, groups, and shifts are retained rather than deleted; inactive placements cannot be used for new enrollment.
+
+Admission requires `full_name`, `gender`, `date_of_birth` (before today), `academic_session_id`, `class_id`, and `roll_number`. `student_number` is optional and generated as `STU-<ULID>` when omitted. `section_id`, `group_id`, `shift_id`, personal contact fields, and up to five guardians are optional. A guardian requires a name and relationship.
+
+Example:
+
+```json
+{
+  "full_name": "Ayesha Rahman",
+  "full_name_bn": "আয়েশা রহমান",
+  "gender": "female",
+  "date_of_birth": "2014-03-12",
+  "academic_session_id": "01J...",
+  "class_id": "01J...",
+  "section_id": "01J...",
+  "roll_number": "12",
+  "guardians": [
+    {
+      "full_name": "Karim Rahman",
+      "relationship": "father",
+      "phone": "+8801700000000",
+      "is_primary": true
+    }
+  ]
+}
+```
+
+Admissions start in `pending` state. Approval, rejection, transfer, and withdrawal record status/audit history. A transfer preserves the previous enrollment and creates a new active enrollment. Rejected/withdrawn students cannot use the active transfer flow.
+
+### Student progression and academic records
+
+The following routes require an active tenant and the listed permission. Student, enrollment, session, scholarship, and document lookups are scoped to that tenant.
+
+| Method | Path | Required permission | Purpose |
+|---|---|---|---|
+| `POST` | `/students/{student}/promote` | `students.promote` | Record an individual promotion or class repetition, close the former enrollment, create the next enrollment, and retain the academic decision |
+| `POST` | `/students/promotions/bulk` | `students.promote` | Process 1–100 individual decisions in one all-or-nothing transaction |
+| `POST` | `/students/{student}/readmit` | `students.readmit` | Readmit a withdrawn student with a new active enrollment and status history |
+| `GET` | `/students/{student}/academic-history` | `students.read` | Return enrollment, promotion/repetition, failed-subject, previous-school, scholarship, and status history |
+| `GET/POST` | `/students/{student}/previous-schools` | `students.read` / `students.academic_records.manage` | List or append previous-institution/class/year/result notes; records are not updated or deleted |
+| `GET/POST` | `/students/{student}/scholarships` | `students.read` / `students.scholarships.manage` | List or submit a merit/need-based/other award for a tenant academic session |
+| `POST` | `/students/{student}/scholarships/{scholarship}/approve` | `students.scholarships.approve` | Approve a pending scholarship with an audited decision reason |
+| `POST` | `/students/{student}/scholarships/{scholarship}/reject` | `students.scholarships.approve` | Reject a pending scholarship with an audited decision reason |
+| `GET` | `/students/{student}/id-card` | `students.read` | Return a minimized, tenant-scoped printable-card data set |
+| `GET` | `/academic-reports/student-progression` | `students.reports.read` | Paginate promotions, repeated students, transfers, withdrawals, readmissions, or scholarships |
+
+Promotion requests require target session/class/roll number, decision (`promoted` or `repeated`), academic result (`passed`, `failed`, or `not_assessed`), and a reason. `failed` requires at least one subject/examination record and can only be recorded with a repetition in the same class. A passed student cannot be marked as repeating. Configured class-level ordering prevents promotion to a lower level. Target placement must be active, belong to the institution, use a different session, and not duplicate an active enrollment or roll number. The default effective date is the target session start date.
+
+There is no examination/results module yet. Academic result and failed-subject details are therefore an explicit administrator-reviewed decision, not an automatically calculated grade. `not_assessed` is allowed only as a documented manual decision. The `students.promote` permission gates the decision; promotion does not create an additional pending-approval queue.
+
+Bulk promotion accepts an `items` array; every student has their own target placement and decision. The transaction is rolled back if any student is ineligible, a placement is invalid, or a duplicate constraint fails. The maximum batch size is 100. Readmission is limited to withdrawn students, requires a valid active/planned session and class, and retains the withdrawal record and former enrollment.
+
+Previous-school documents use the existing private student-document upload endpoint with category `previous_academic_record`. A previous-school row may reference only a document belonging to the same student and institution; downloads still require `students.documents.read`. Previous-school and academic history rows are append-only through the API.
+
+Scholarship values are either a positive BDT amount in minor units or a percentage from 0 to 100. Effective and expiry dates must fit the linked academic session. Scholarships require a separate approval permission and decision reason. Approved scholarships are applied automatically to eligible invoices within the approved cap; applications and invoice allocations remain auditable.
+
+The ID-card endpoint returns student name/ID/photo URL, active class/section/session, institution name/contact, and one primary contact. It intentionally omits date of birth and address. The web screen provides a basic print layout; configurable branding/layout selection and authenticated browser verification remain incomplete. Progression reports support `type`, search, and pagination; academic-session filtering applies to promotions, repetitions, transfers, and scholarships, while status filtering applies to scholarships. Withdrawal/readmission events do not currently have a direct enrollment/session link and therefore have no session filter. The web UI can export the current report page as formula-safe CSV; server-side full-result export is not implemented.
+
+### Upload and CSV limits
+
+- Student photo: JPEG, PNG, or WebP; maximum 5 MB.
+- Admission document: PDF, JPEG, or PNG; maximum 10 MB.
+- Files are stored on the private local disk, not a public web directory. Reads require tenant and document-read authorization and return private/no-store caching.
+- CSV import is limited to 5 MB and 1,000 data rows; invalid or duplicate rows are reported without suppressing valid rows. Export neutralizes spreadsheet formula prefixes.
+- XLSX import/export and PDF export are not implemented.
+
+Academic session, class, and section records support validated updates; class/section capacity is optional. Department and subject codes are unique within an institution. Composite foreign keys and tenant-scoped lookup prevent linking an offering, section, teacher, or subject from another institution. Replacing a class's subject offerings ends current rows rather than deleting the offering history. Class-teacher assignment validation requires an active teacher and a section belonging to the selected class. Important academic changes are audit logged.
+
+Branches, academic calendars/holidays, and cross-institution transfer are not implemented. Student progression, previous-school records, scholarships, and basic print-card support have been added but are awaiting migration/test/browser verification.
+
+Built-in institution roles are `institution_admin`, `accountant`, `teacher`, `student`, and `parent`. The registration flow assigns `institution_admin`; role/member invitation and self-service assignment workflows are not implemented yet.
+
+## Teacher and employee management
+
+All employee routes require a bearer token, active institution membership, `X-Institution-ID`, and the listed tenant permission. Employee public IDs are ULIDs. Employee profile, employment-history, assignment, leave, photo, and document queries are scoped to the resolved institution; composite foreign keys additionally constrain employee and academic references.
+
+| Method | Path | Required permission | Purpose |
+|---|---|---|---|
+| `GET` | `/employees` | `employees.read` | Search/filter and paginate employees |
+| `POST` | `/employees` | `employees.create` | Register a teacher or staff member |
+| `GET` | `/employees/{employee-public-ulid}` | `employees.read` | Read profile, qualifications, assignments, history, documents and leave |
+| `PATCH` | `/employees/{employee-public-ulid}` | `employees.update` | Update validated personal/contact fields, linked account and qualifications |
+| `PATCH` | `/employees/{employee-public-ulid}/teaching-assignments` | `employees.assignments.manage` | Replace a teacher's active subject/class/section assignment list |
+| `POST` | `/employees/{employee-public-ulid}/transfer` | `employees.transfer` | Record an intra-institution department/designation/employment-type change |
+| `POST` | `/employees/{employee-public-ulid}/resign` | `employees.resign` | Record resignation and close active employment/teaching history |
+| `POST` | `/employees/{employee-public-ulid}/terminate` | `employees.terminate` | Record termination and close active employment/teaching history |
+| `GET/POST` | `/employees/{employee-public-ulid}/documents` | `employees.documents.read/write` | List or upload private employee documents |
+| `GET` | `/employees/{employee-public-ulid}/documents/{document-public-ulid}/download` | `employees.documents.read` | Authorized private document download |
+| `GET/POST` | `/employees/{employee-public-ulid}/photo` | `employees.documents.read/write` | Authorized private photo read/upload |
+| `GET` | `/employees/me` | `employees.leave.read` | Read the signed-in user's linked employee profile |
+| `GET` | `/employees/leave-applications` | `employees.leave.read` | List own requests, or institution requests for leave managers |
+| `POST` | `/employees/{employee-public-ulid}/leave-applications` | `employees.leave.apply` | Apply for own leave or submit on behalf of staff with manager permission |
+| `POST` | `/employees/leave-applications/{leave-public-ulid}/approve` | `employees.leave.approve` | Approve a pending leave request |
+| `POST` | `/employees/leave-applications/{leave-public-ulid}/reject` | `employees.leave.approve` | Reject a pending leave request with a reason |
+
+Employee registration requires `full_name`, `employee_type` (`teacher` or `staff`), `designation`, `employment_type` (`permanent`, `contract`, `part_time`, or `temporary`), and `joined_on`. `employee_number` is unique per institution and is generated as `EMP-<ULID>` when omitted. Personal details, department, qualifications, an active institution-member account link, and teacher assignments are optional. Teacher assignment references must belong to this institution, and any section must belong to the selected class. Profile edits do not rewrite employment history; use the transfer workflow for employment changes.
+
+Employee list filters: `q`, `status` (`active`, `resigned`, `terminated`), `employee_type`, `employment_type`, `department`, `page`, and `per_page` (maximum 100). A linked user account must be an active member of the same institution; account linking does not create credentials or change roles. New normalized teacher-subject assignments reference a subject actively offered for that institution's selected session/class/section; existing legacy free-text assignment rows remain readable.
+
+Photo uploads accept JPEG, PNG, or WebP up to 5 MB. Documents accept PDF, JPEG, or PNG up to 10 MB and require a category (`identity`, `qualification`, `contract`, `other`). Files use the private local disk and authorized tenant-scoped reads with private/no-store caching. Production object storage, malware scanning, retention rules, and authenticated browser verification remain outstanding.
+
+Leave types are `annual`, `sick`, `parental`, `unpaid`, and `other`; states are `pending`, `approved`, and `rejected`. Pending/approved date overlaps for the same employee are rejected. Employees can only apply for themselves unless their role has `employees.leave.manage`; self-approval is denied. These overlap and self-approval policies, the leave categories, employment types, and textual department/designation/subject fields are initial configurable product assumptions; leave balances, calendars, payroll, performance management, and cross-institution staff transfer are not implemented.
+
+## Attendance management
+
+Attendance routes require an active tenant membership and use institution-scoped public IDs. Institution administrators and teachers receive `attendance.manage` for institution-wide rosters/reports and `attendance.write` for recording; students and parents retain `attendance.read` but are intentionally denied access to whole-class rosters until secure student/guardian account linking and self-only attendance endpoints exist.
+
+| Method | Path | Required permission | Purpose |
+|---|---|---|---|
+| `GET` | `/attendance/students` | `attendance.manage` | List students enrolled in a session/class/optional section on a date with current marks |
+| `PUT` | `/attendance/students` | `attendance.write` | Bulk create/correct `present`, `absent`, or `late` student marks |
+| `GET` | `/attendance/employees` | `attendance.manage` | List employees employed on the selected date with current marks |
+| `PUT` | `/attendance/employees` | `attendance.write` | Bulk create/correct employee attendance marks |
+| `GET` | `/attendance/reports` | `attendance.manage` | Daily/monthly status counts and paginated absence lists |
+
+Student attendance requires `attendance_date`, `academic_session_id`, and `class_id`; `section_id` is optional, and each submitted student must have an effective enrollment in that class/session on the date. Employee attendance requires a date and employee public IDs. Both bulk endpoints accept up to 1,000 records, validate statuses and tenant ownership, and audit changes. Attendance dates must fall within the academic session. Report ranges are capped at 31 calendar days and absent rows are paginated.
+
+The Next.js `/attendance` screen supports marking/editing student and employee attendance, report filtering, and browser printing. Dedicated PDF generation and Excel/XLSX downloads are not implemented. Student/parent self-service attendance, automatic parent messages, QR/biometric integrations, and provider delivery are not implemented or remain blocked pending account-linking and provider/privacy decisions.
+
+## Finance management
+
+Finance endpoints are under `/api/v1/finance`, require an active authenticated institution membership, and resolve records only within that institution. Reads require `finance.ledger.read`; category, assignment, invoice, and payment submission requires `finance.write`; payment decisions require `finance.payments.verify`; refund requests and decisions use `finance.refunds.request` and `finance.refunds.approve`; invoice adjustments and receipt cancellation require `finance.adjust`. Institution Admin has these permissions; Accountant receives the finance-specific permissions. Student and Parent do not receive ledger access because secure self-only guardian/student finance linking is not implemented.
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET`, `POST` | `/finance/categories` | `finance.ledger.read`, `finance.write` | List/create monthly or one-off BDT categories and due/grace/late-fee rules |
+| `GET`, `POST` | `/finance/assignments` | `finance.ledger.read`, `finance.write` | List/create student- or class-targeted fee assignments |
+| `POST` | `/finance/assignments/{assignment}/issue` | `finance.write` | Issue a one-off invoice for an assignment |
+| `POST` | `/finance/invoices/generate-monthly` | `finance.write` | Idempotently generate invoices for a `YYYY-MM` period |
+| `GET` | `/finance/invoices`, `/finance/invoices/{invoice}` | `finance.ledger.read` | Filter and inspect tenant-scoped invoice balances and history |
+| `POST` | `/finance/invoices/{invoice}/adjustments` | `finance.adjust` | Record discounts, waivers, late-fee waivers, or deadline extensions with reasons |
+| `GET`, `POST` | `/finance/payments` | `finance.ledger.read`, `finance.write` | List and submit manual payment attempts with institution-scoped idempotency keys |
+| `POST` | `/finance/payments/{payment}/verify`, `/reject` | `finance.payments.verify` | Independently decide submitted payments; verification creates a unique receipt |
+| `GET` | `/finance/receipts`, `POST /finance/receipts/{receipt}/cancel` | `finance.ledger.read`, `finance.adjust` | List receipts or cancel with an auditable reason |
+| `GET` | `/finance/refunds`, `POST /finance/payments/{payment}/refunds` | `finance.ledger.read`, `finance.refunds.request` | Review refunds or submit a refund request |
+| `POST` | `/finance/refunds/{refund}/approve`, `/reject` | `finance.refunds.approve` | Independently decide refunds; approved refunds reverse allocations |
+| `GET` | `/finance/reports`, `/finance/students`, `/finance/classes` | `finance.ledger.read` | Finance totals and tenant-scoped assignment lookups |
+
+Payment allocation applies eligible selected invoices first, then oldest due balances; any surplus becomes student credit. Approved scholarships and available credit reduce eligible invoice balances. Late fees are a single fixed charge per invoice. The monthly invoice generator runs on day 1 and the late-fee command runs daily; deployment must run Laravel's scheduler. Unpaid invoices do not block attendance or exams.
+
+Manual payment workflows only are implemented. No gateway/provider callback, settlement/reconciliation, receipt PDF/bilingual rendering, payment notification, or parent self-service is claimed. Provider selection and sandbox credentials are still required for live payment acceptance. The `/finance` Next.js workspace uses the authenticated EMS API proxy; browser acceptance of finance workflows remains pending.
+
+## Platform institution approval
+
+Platform endpoints require a global role permission and do not accept a tenant header:
+
+| Method | Path | Required permission |
+|---|---|---|
+| `GET` | `/platform/institutions` | `platform.institutions.read` |
+| `POST` | `/platform/institutions/{institution-public-ulid}/approve` | `platform.institutions.read` and `platform.institutions.approve` |
+
+Only pending institutions can be approved. The operation records the approver and timestamp and writes an audit event. Re-approval returns `409 Conflict`.
+
+There is deliberately no public Super Admin grant endpoint. After a trusted operator verifies an account, grant platform access through the CLI:
+
+```powershell
+docker compose exec -T api php artisan ems:grant-super-admin admin@example.test --confirm
+```
+
+The command requires the seeded platform role and records the grant in the audit log. Protect console access as privileged infrastructure access.
+
+## Verification and limitations
+
+Latest verification in the development Docker environment: migrations 1–19 report applied; full Laravel suite **56 tests / 981 assertions passed**; frontend TypeScript check and Next.js production build passed. Finance feature tests passed **6 tests / 139 assertions**, including tenant/RBAC denial, payment idempotency and allocation, refund reversals, duplicate assignment/invoice behavior, and transaction rollback on receipt failure. Finance-authenticated browser acceptance and isolated migration 19 rollback/reapply remain untested. The historical Student Progression browser security verification is recorded in `docs/IMPLEMENTATION_CHECKLIST.md`.
+
+This is not a production deployment: HTTPS and explicit CSRF defenses, password recovery, two-factor authentication, invitation delivery, member/role administration, authenticated browser end-to-end tests, and authorization for future product modules remain outstanding.

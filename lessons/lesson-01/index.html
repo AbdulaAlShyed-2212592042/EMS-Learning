@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My First Web Page | EMS-Learning</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="#home">EMS-Learning</a>
+      <nav aria-label="Main navigation">
+        <a href="#about">About</a>
+        <a href="#practice">Practice</a>
+      </nav>
+    </header>
+
+    <main id="home">
+      <section class="welcome" aria-labelledby="page-title">
+        <p class="eyebrow">Lesson 01 · HTML, CSS, and JavaScript</p>
+        <h1 id="page-title">Welcome to my first web page</h1>
+        <p class="intro">
+          I am learning the building blocks of the web, one step at a time.
+        </p>
+        <button id="welcome-button" type="button">Show a welcome message</button>
+        <p id="welcome-message" class="message" aria-live="polite"></p>
+      </section>
+
+      <section id="about" class="cards" aria-label="What I am learning">
+        <article class="card">
+          <h2>HTML</h2>
+          <p>HTML gives a web page its content and structure.</p>
+        </article>
+        <article class="card">
+          <h2>CSS</h2>
+          <p>CSS controls how the page looks and adapts to different screens.</p>
+        </article>
+        <article class="card">
+          <h2>JavaScript</h2>
+          <p>JavaScript makes a page respond to actions and events.</p>
+        </article>
+      </section>
+
+      <section id="practice" class="practice">
+        <h2>My first practice goal</h2>
+        <p>Change something in each file and see what happens in the browser.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Practice project for learning web development. No student data is used.</p>
+    </footer>
+  </body>
+</html>
