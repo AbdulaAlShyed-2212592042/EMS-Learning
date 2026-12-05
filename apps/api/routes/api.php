@@ -200,6 +200,18 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:institution.update');
             Route::get('/institution/members', [InstitutionController::class, 'members'])
                 ->middleware('permission:members.read');
+            Route::get('/institution/permissions', [InstitutionController::class, 'permissions'])
+                ->middleware('permission:members.manage');
+            Route::get('/institution/roles', [InstitutionController::class, 'roles'])
+                ->middleware('permission:members.read');
+            Route::post('/institution/roles', [InstitutionController::class, 'storeRole'])
+                ->middleware('permission:members.manage');
+            Route::match(['PATCH', 'PUT'], '/institution/roles/{role}', [InstitutionController::class, 'updateRole'])
+                ->middleware('permission:members.manage');
+            Route::delete('/institution/roles/{role}', [InstitutionController::class, 'deleteRole'])
+                ->middleware('permission:members.manage');
+            Route::post('/institution/members/{membership}/roles', [InstitutionController::class, 'assignRole'])
+                ->middleware('permission:members.manage');
             Route::post('/institution/finance-approvers', [InstitutionController::class, 'assignFinanceApprover'])
                 ->middleware('permission:members.manage');
 

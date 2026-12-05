@@ -46,7 +46,15 @@ async function proxy(request: NextRequest, context: RouteContext) {
   }
   if (
     segments[0] === "institution" &&
-    !["institution", "institution/members", "institution/finance-approvers"].includes(segments.join("/"))
+    ![
+      "institution",
+      "institution/members",
+      "institution/permissions",
+      "institution/roles",
+      "institution/finance-approvers",
+    ].includes(segments.join("/")) &&
+    !/^institution\/members\/[^/]+\/roles$/.test(segments.join("/")) &&
+    !/^institution\/roles\/[^/]+$/.test(segments.join("/"))
   ) {
     return NextResponse.json({ message: "API route not found." }, { status: 404 });
   }

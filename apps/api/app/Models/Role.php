@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 final class Role extends Model
 {
     protected $fillable = [
+        'public_id',
         'institution_id',
         'name',
         'slug',
@@ -31,6 +32,13 @@ final class Role extends Model
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class, 'role_permissions')
+            ->withTimestamps();
+    }
+
+    public function memberships(): BelongsToMany
+    {
+        return $this->belongsToMany(Membership::class, 'membership_roles')
+            ->withPivot('institution_id')
             ->withTimestamps();
     }
 }

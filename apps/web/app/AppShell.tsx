@@ -18,6 +18,7 @@ function Navigation() {
         <Link href="/employees">{t("Teacher and employee management")}</Link>
         <Link href="/attendance">{t("Attendance management")}</Link>
         <Link href="/examinations">{t("Examinations and results")}</Link>
+        <Link href="/roles">{t("Roles and permissions")}</Link>
         <Link href="/finance">{t("Fees and payments")}</Link>
       </nav>
       <label className="locale-picker">

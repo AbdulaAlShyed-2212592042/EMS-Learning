@@ -262,6 +262,19 @@ Payment allocation applies eligible selected invoices first, then oldest due bal
 
 Manual payment workflows only are implemented. No gateway/provider callback, settlement/reconciliation, receipt PDF/bilingual rendering, payment notification, or parent self-service is claimed. Provider selection and sandbox credentials are still required for live payment acceptance. The `/finance` Next.js workspace uses the authenticated EMS API proxy; browser acceptance of finance workflows remains pending.
 
+## Custom institution roles
+
+Institution administrators can manage institution-owned custom roles through:
+
+| Method | Path | Required permission |
+|---|---|---|
+| `GET` | `/institution/permissions` | `members.manage` |
+| `GET`, `POST` | `/institution/roles` | `members.read`, `members.manage` |
+| `PATCH`, `DELETE` | `/institution/roles/{role-public-ulid}` | `members.manage` |
+| `POST` | `/institution/members/{membership-public-ulid}/roles` | `members.manage` |
+
+Built-in roles cannot be renamed, have permissions changed, or be deleted. Platform permissions cannot be added to institution roles. Custom roles cannot be deleted while assigned. Role assignment and mutations are tenant-scoped and audit logged.
+
 ## Platform institution approval
 
 Platform endpoints require a global role permission and do not accept a tenant header:

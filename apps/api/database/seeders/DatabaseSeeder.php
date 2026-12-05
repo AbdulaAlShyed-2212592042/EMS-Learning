@@ -7,6 +7,7 @@ use App\Models\Institution;
 use App\Models\Role;
 use App\Support\BuiltInRoles;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 final class DatabaseSeeder extends Seeder
 {
@@ -26,6 +27,10 @@ final class DatabaseSeeder extends Seeder
                 ['institution_id' => null, 'slug' => $slug],
                 ['name' => $definition['name'], 'is_system' => true],
             );
+            if ($role->public_id === null) {
+                $role->public_id = (string) Str::ulid();
+                $role->save();
+            }
             $role->permissions()->sync(array_map(
                 static fn (string $permission): int => $permissionIds[$permission],
                 $definition['permissions'],
@@ -45,6 +50,7 @@ final class DatabaseSeeder extends Seeder
                 $role->fill([
                     'name' => $definition['name'],
                     'is_system' => true,
+                    'public_id' => $role->public_id ?? (string) Str::ulid(),
                 ])->save();
                 $role->permissions()->sync(array_map(
                     static fn (string $permission): int => $permissionIds[$permission],
