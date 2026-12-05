@@ -12,6 +12,7 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\ExaminationController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentAcademicRecordController;
 use App\Http\Controllers\StudentDocumentController;
@@ -201,6 +202,43 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:members.read');
             Route::post('/institution/finance-approvers', [InstitutionController::class, 'assignFinanceApprover'])
                 ->middleware('permission:members.manage');
+
+            Route::get('/examinations', [ExaminationController::class, 'index'])
+                ->middleware('permission:examinations.read');
+            Route::post('/examinations', [ExaminationController::class, 'store'])
+                ->middleware('permission:examinations.manage');
+            Route::get('/examinations/grading', [ExaminationController::class, 'grading'])
+                ->middleware('permission:examinations.manage');
+            Route::post('/examinations/grading', [ExaminationController::class, 'storeGrading'])
+                ->middleware('permission:examinations.manage');
+            Route::get('/examinations/{examination}', [ExaminationController::class, 'show'])
+                ->middleware('permission:examinations.read');
+            Route::patch('/examinations/{examination}', [ExaminationController::class, 'update'])
+                ->middleware('permission:examinations.manage');
+            Route::post('/examinations/{examination}/subjects', [ExaminationController::class, 'configureSubject'])
+                ->middleware('permission:examinations.manage');
+            Route::post('/examinations/{examination}/schedules', [ExaminationController::class, 'schedule'])
+                ->middleware('permission:examinations.manage');
+            Route::get('/examinations/{examination}/subjects/{subject}/marks', [ExaminationController::class, 'marks'])
+                ->middleware('permission:examinations.marks.submit');
+            Route::put('/examinations/{examination}/subjects/{subject}/marks', [ExaminationController::class, 'saveMarks'])
+                ->middleware('permission:examinations.marks.submit');
+            Route::post('/examinations/{examination}/subjects/{subject}/marks/submit', [ExaminationController::class, 'submitMarks'])
+                ->middleware('permission:examinations.marks.submit');
+            Route::post('/examinations/{examination}/subjects/{subject}/marks/decide', [ExaminationController::class, 'decideMarks'])
+                ->middleware('permission:examinations.marks.approve');
+            Route::post('/examinations/{examination}/calculate', [ExaminationController::class, 'calculate'])
+                ->middleware('permission:examinations.results.calculate');
+            Route::get('/examinations/{examination}/preview', [ExaminationController::class, 'preview'])
+                ->middleware('permission:examinations.results.calculate');
+            Route::post('/examinations/{examination}/publish', [ExaminationController::class, 'publish'])
+                ->middleware('permission:examinations.results.publish');
+            Route::post('/examinations/{examination}/results/{student}/revise', [ExaminationController::class, 'revise'])
+                ->middleware('permission:examinations.results.publish');
+            Route::get('/examinations/{examination}/report', [ExaminationController::class, 'report'])
+                ->middleware('permission:examinations.read');
+            Route::get('/students/{student}/results', [ExaminationController::class, 'studentResults'])
+                ->middleware('permission:results.read');
 
             Route::get('/finance/categories', [FinanceController::class, 'categories'])
                 ->middleware('permission:finance.ledger.read');

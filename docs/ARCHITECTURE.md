@@ -115,6 +115,8 @@ The [ER diagram](DATA_MODEL.md) is a logical overview. Identity, academic, stude
 - Bundle Noto Sans Bengali for web UI text and format dates, numbers, and BDT amounts for the selected locale without changing stored values or API payloads.
 - Forward only supported `en`/`bn` language preferences to the API. Apply locale per request and restore it afterward so long-lived workers cannot leak a prior request's language; unsupported values use the configured supported fallback.
 - Persist the Flutter readiness scaffold's language preference locally. Mobile localization does not imply that business workflows exist.
+- Examinations and results are database-backed tenant modules. Calculation is performed by a dedicated Laravel service, grading ranges are institution-owned, and publication and correction are audited.
+- Examination marks preserve raw decimal values and distinguish present, absent, and exempt. Published results are read-only through ordinary marks endpoints.
 - Review keyboard navigation, focus visibility, labels, contrast, and narrow-screen layouts as part of acceptance.
 
 Detailed screen designs, user journeys, and translated terminology require client review before implementation.

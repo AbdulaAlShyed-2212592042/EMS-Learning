@@ -407,7 +407,12 @@ This is the separate student-records scope from the current request; it is not t
 
 ### Milestone 6 — Teaching, exams, and results
 
-- [ ] Routines, assignments, materials, configurable exam/grade rules, approval, publication, history.
+- [x] Add additive migrations 21–22 for tenant-scoped examinations, examination subjects/schedules, student marks, grading systems/ranges, calculated/published/revised results, database checks, indexes, and composite tenant constraints.
+- [x] Apply migrations 20–22 to the development database without reset. Migration 21–22 isolated apply/rollback/reapply evidence passed; migrations 1–22 are now applied on the development database.
+- [x] Implement tenant-scoped examination CRUD/configuration/scheduling, marks entry, absent/exempt statuses, submission/approval/rejection, grading ranges, transactional result calculation, preview, publication, correction audit, reports, and student published-result access APIs.
+- [x] Add examination permissions to institution Admin and separate marks submit/approve, result calculate/publish permissions; teacher roles retain assigned-subject marks access.
+- [ ] Independent browser approval/review and cross-tenant browser sessions remain unverified. Automated feature tests cover creation, subject duplication, invalid marks, absent/exempt, submission/approval, calculation/publication, tenant denial, and unpublished student access.
+- [ ] PDF mark sheets, routine/material workflows, and full parent guardian result viewing are not implemented.
 
 ### Milestone 7 — Institution services
 

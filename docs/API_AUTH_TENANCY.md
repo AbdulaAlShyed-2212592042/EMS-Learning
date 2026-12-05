@@ -279,6 +279,27 @@ There is deliberately no public Super Admin grant endpoint. After a trusted oper
 docker compose exec -T api php artisan ems:grant-super-admin admin@example.test --confirm
 ```
 
+## Examination and result management
+
+Examination endpoints use the active authenticated institution membership and never trust a body/query tenant ID. Existing result permissions separate viewing, marks entry, marks approval, calculation, publication, and examination management.
+
+| Method | Path | Required permission |
+|---|---|---|
+| `GET`, `POST` | `/examinations` | `examinations.read`, `examinations.manage` |
+| `GET`, `PATCH` | `/examinations/{examination}` | `examinations.read`, `examinations.manage` |
+| `POST` | `/examinations/{examination}/subjects` | `examinations.manage` |
+| `POST` | `/examinations/{examination}/schedules` | `examinations.manage` |
+| `GET`, `PUT` | `/examinations/{examination}/subjects/{subject}/marks` | `examinations.marks.submit` |
+| `POST` | `/examinations/{examination}/subjects/{subject}/marks/submit` | `examinations.marks.submit` |
+| `POST` | `/examinations/{examination}/subjects/{subject}/marks/decide` | `examinations.marks.approve` |
+| `POST`, `GET` | `/examinations/{examination}/calculate`, `/preview` | `examinations.results.calculate` |
+| `POST` | `/examinations/{examination}/publish` | `examinations.results.publish` |
+| `POST` | `/examinations/{examination}/results/{student}/revise` | `examinations.results.publish` |
+| `GET` | `/examinations/{examination}/report` | `examinations.read` |
+| `GET` | `/students/{student}/results` | `results.read` |
+
+Examination subject marks are decimal values constrained to configured full marks. Marks are stored separately from subject/result grades. Absent and exempt statuses do not silently become numeric zero. Results are calculated in transactions, previewed before publication, and ordinary marks endpoints reject published-result edits. Publication requires approved marks for every eligible student. Student access is limited to the authenticated student's own email-linked profile or verified guardian relationship where implemented. PDF mark sheets and full mobile result workflows remain outside the current implementation.
+
 The command requires the seeded platform role and records the grant in the audit log. Protect console access as privileged infrastructure access.
 
 ## Verification and limitations
