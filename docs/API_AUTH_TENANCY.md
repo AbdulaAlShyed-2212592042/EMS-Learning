@@ -262,6 +262,19 @@ Payment allocation applies eligible selected invoices first, then oldest due bal
 
 Manual payment workflows only are implemented. No gateway/provider callback, settlement/reconciliation, receipt PDF/bilingual rendering, payment notification, or parent self-service is claimed. Provider selection and sandbox credentials are still required for live payment acceptance. The `/finance` Next.js workspace uses the authenticated EMS API proxy; browser acceptance of finance workflows remains pending.
 
+## Classroom routines and homework
+
+Tenant-scoped classroom endpoints use `classroom.read` and `classroom.write` permissions:
+
+| Method | Path | Required permission |
+|---|---|---|
+| `GET`, `POST` | `/classroom/routines` | `classroom.read`, `classroom.write` |
+| `PATCH` | `/classroom/routines/{routine}` | `classroom.write` |
+| `GET`, `POST` | `/classroom/assignments` | `classroom.read`, `classroom.write` |
+| `PATCH` | `/classroom/assignments/{assignment}` | `classroom.write` |
+
+Routines validate same-tenant session, class, section, subject, and optional active employee references. Active routine slots prevent overlapping periods. Homework validates same-tenant academic references and assigned/due dates. Teacher and Institution Admin roles can manage classroom records; Student and Parent roles have read-only access.
+
 ## Custom institution roles
 
 Institution administrators can manage institution-owned custom roles through:

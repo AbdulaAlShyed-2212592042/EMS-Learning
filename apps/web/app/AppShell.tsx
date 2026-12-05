@@ -17,6 +17,7 @@ function Navigation() {
         <Link href="/academic-records">{t("Academic records")}</Link>
         <Link href="/employees">{t("Teacher and employee management")}</Link>
         <Link href="/attendance">{t("Attendance management")}</Link>
+        <Link href="/classroom">{t("Classroom routines and homework")}</Link>
         <Link href="/examinations">{t("Examinations and results")}</Link>
         <Link href="/roles">{t("Roles and permissions")}</Link>
         <Link href="/finance">{t("Fees and payments")}</Link>

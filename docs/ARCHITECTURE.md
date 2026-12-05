@@ -118,6 +118,7 @@ The [ER diagram](DATA_MODEL.md) is a logical overview. Identity, academic, stude
 - Examinations and results are database-backed tenant modules. Calculation is performed by a dedicated Laravel service, grading ranges are institution-owned, and publication and correction are audited.
 - Examination marks preserve raw decimal values and distinguish present, absent, and exempt. Published results are read-only through ordinary marks endpoints.
 - Institution custom roles use the existing membership/role/permission tables. Role public ULIDs, tenant-scoped queries, built-in-role protection, platform-permission exclusion, assignment safeguards, and audit events enforce role management boundaries.
+- Classroom routines and homework are tenant-owned records bound to the same-institution academic session, class, optional section, subject, and optional active employee. Routine overlap and homework date integrity are enforced in the database and API.
 - Review keyboard navigation, focus visibility, labels, contrast, and narrow-screen layouts as part of acceptance.
 
 Detailed screen designs, user journeys, and translated terminology require client review before implementation.

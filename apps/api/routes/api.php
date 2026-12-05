@@ -13,6 +13,7 @@ use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\ExaminationController;
+use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentAcademicRecordController;
 use App\Http\Controllers\StudentDocumentController;
@@ -212,6 +213,19 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:members.manage');
             Route::post('/institution/members/{membership}/roles', [InstitutionController::class, 'assignRole'])
                 ->middleware('permission:members.manage');
+
+            Route::get('/classroom/routines', [ClassroomController::class, 'routines'])
+                ->middleware('permission:classroom.read');
+            Route::post('/classroom/routines', [ClassroomController::class, 'storeRoutine'])
+                ->middleware('permission:classroom.write');
+            Route::patch('/classroom/routines/{routine}', [ClassroomController::class, 'updateRoutine'])
+                ->middleware('permission:classroom.write');
+            Route::get('/classroom/assignments', [ClassroomController::class, 'assignments'])
+                ->middleware('permission:classroom.read');
+            Route::post('/classroom/assignments', [ClassroomController::class, 'storeAssignment'])
+                ->middleware('permission:classroom.write');
+            Route::patch('/classroom/assignments/{assignment}', [ClassroomController::class, 'updateAssignment'])
+                ->middleware('permission:classroom.write');
             Route::post('/institution/finance-approvers', [InstitutionController::class, 'assignFinanceApprover'])
                 ->middleware('permission:members.manage');
 
