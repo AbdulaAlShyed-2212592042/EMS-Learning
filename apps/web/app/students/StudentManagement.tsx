@@ -1055,7 +1055,7 @@ export default function StudentManagement() {
         method: "PATCH",
         body,
       }, institutionId);
-      setNotice(`${kind === "department" ? "Department" : "Subject"} updated.`);
+      setNotice(translateMessage(`${kind === "department" ? "Department" : "Subject"} updated.`));
       await loadAcademic();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : `Could not update ${kind}.`);
@@ -1191,7 +1191,7 @@ export default function StudentManagement() {
             : {}),
         },
       }, institutionId);
-      setNotice(`${kind === "class" ? "Class" : "Section"} capacity updated.`);
+      setNotice(translateMessage(`${kind === "class" ? "Class" : "Section"} capacity updated.`));
       await loadAcademic();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Capacity update failed.");
@@ -1229,7 +1229,7 @@ export default function StudentManagement() {
         institutionId,
       );
       await openStudent(selectedStudent.id);
-      setNotice(`${type === "photo" ? "Photograph" : "Document"} uploaded privately.`);
+      setNotice(translateMessage(`${type === "photo" ? "Photograph" : "Document"} uploaded privately.`));
       form.reset();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Upload failed.");
@@ -1302,28 +1302,26 @@ export default function StudentManagement() {
   }
 
   if (loading) {
-    return <main className="student-page"><p role="status">Loading EMS account…</p></main>;
+    return <main className="student-page"><p role="status">{t("Loading EMS account…")}</p></main>;
   }
 
   if (!user) {
     return (
       <main className="student-page student-login">
         <header className="student-header">
-          <p className="eyebrow">Education Management System</p>
-          <h1>Student management</h1>
-          <p>Sign in with your institution administrator account to continue.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Student management")}</h1>
+          <p>{t("Sign in with your institution administrator account to continue.")}</p>
         </header>
-        {error && <ApiError>{error}</ApiError>}
+        {error && <ApiError>{translateMessage(error)}</ApiError>}
         <form className="student-card form-grid" onSubmit={handleLogin}>
           <label>
-            Email address
-            <input autoComplete="username" name="email" required type="email" />
+            {t("Email address")}{" "}<input autoComplete="username" name="email" required type="email" />
           </label>
           <label>
-            Password
-            <input autoComplete="current-password" name="password" required type="password" />
+            {t("Password")}{" "}<input autoComplete="current-password" name="password" required type="password" />
           </label>
-          <button disabled={busy} type="submit">{busy ? "Signing in…" : "Sign in"}</button>
+          <button disabled={busy} type="submit">{busy ? t("Signing in…") : t("Sign in")}</button>
         </form>
       </main>
     );
@@ -1337,38 +1335,34 @@ export default function StudentManagement() {
     <main className="student-page">
       <header className="student-topbar">
         <div>
-          <p className="eyebrow">Education Management System</p>
-          <h1>Student management</h1>
-          <p>Admissions, academic placement, student profiles and history.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Student management")}</h1>
+          <p>{t("Admissions, academic placement, student profiles and history.")}</p>
         </div>
         <div className="student-account">
           <span>{user.name} · {user.email}</span>
           <a className="button-secondary" href="/academic-records">
-            Academic records
-          </a>
+            {t("Academic records")}{" "}</a>
           <button className="button-secondary" disabled={busy} onClick={handleLogout} type="button">
-            Sign out
-          </button>
+            {t("Sign out")}{" "}</button>
         </div>
       </header>
 
-      {error && <ApiError>{error}</ApiError>}
-      {notice && <p className="student-alert student-alert-success" role="status">{notice}</p>}
+      {error && <ApiError>{translateMessage(error)}</ApiError>}
+      {notice && <p className="student-alert student-alert-success" role="status">{translateMessage(notice)}</p>}
 
       {activeMemberships.length === 0 ? (
         <section className="student-card">
-          <h2>No active institution</h2>
+          <h2>{t("No active institution")}</h2>
           {pendingMemberships.length > 0 ? (
             <p>
-              Your institution registration is awaiting platform approval. You can sign in again
-              later to check its status.
-            </p>
+              {t("Your institution registration is awaiting platform approval. You can sign in again later to check its status.")}{" "}</p>
           ) : (
-            <p>This account does not currently have an active institution membership.</p>
+            <p>{t("This account does not currently have an active institution membership.")}</p>
           )}
           {pendingMemberships.map((membership) => (
             <p key={membership.id}>
-              {membership.institution.name}: <strong>{membership.institution.status}</strong>
+              {membership.institution.name}: <strong>{translateMessage(membership.institution.status)}</strong>
             </p>
           ))}
         </section>
@@ -1376,8 +1370,7 @@ export default function StudentManagement() {
         <>
           <section className="student-toolbar student-card">
             <label>
-              Institution
-              <select
+              {t("Institution")}{" "}<select
                 onChange={(event) => {
                   clearWorkspaceData();
                   setInstitutionId(event.target.value);
@@ -1394,210 +1387,191 @@ export default function StudentManagement() {
               </select>
             </label>
             <p>
-              Role: <strong>{currentMembership?.roles.join(", ") || "member"}</strong>
+              {t("Role:")}{" "}<strong>{currentMembership?.roles.join(", ") || "member"}</strong>
             </p>
           </section>
 
           {isInstitutionAdmin && (
             <details className="student-card academic-setup">
-              <summary>Academic structure setup</summary>
-              <p>Manage tenant-specific academic years, sessions, class levels, classes, sections, subjects and assignments. Year and level names remain configurable for this institution's school, college or madrasa structure.</p>
+              <summary>{t("Academic structure setup")}</summary>
+              <p>{t("Manage tenant-specific academic years, sessions, class levels, classes, sections, subjects and assignments. Year and level names remain configurable for this institution's school, college or madrasa structure.")}</p>
               <div className="setup-grid">
                 <form onSubmit={(event) => void submitAcademicYear(event)}>
-                  <h3>Academic year</h3>
-                  <label>Name<input name="name" required /></label>
-                  <label>Starts<input name="starts_on" required type="date" /></label>
-                  <label>Ends<input name="ends_on" required type="date" /></label>
-                  <label>Status
-                    <select name="status"><option value="planned">Planned</option><option value="active">Active</option></select>
+                  <h3>{t("Academic year")}</h3>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <label>{t("Starts")}<input name="starts_on" required type="date" /></label>
+                  <label>{t("Ends")}<input name="ends_on" required type="date" /></label>
+                  <label>{t("Status")}{" "}<select name="status"><option value="planned">{t("Planned")}</option><option value="active">{t("Active")}</option></select>
                   </label>
-                  <button disabled={busy} type="submit">Add academic year</button>
+                  <button disabled={busy} type="submit">{t("Add academic year")}</button>
                 </form>
                 <form onSubmit={(event) => void submitAcademicSetup(event, "academic-sessions")}>
-                  <h3>Academic session</h3>
-                  <label>Academic year
-                    <select name="academic_year_id" required>
-                      <option value="">Select academic year</option>
+                  <h3>{t("Academic session")}</h3>
+                  <label>{t("Academic year")}{" "}<select name="academic_year_id" required>
+                      <option value="">{t("Select academic year")}</option>
                       {academic.academic_years.filter((item) => item.status !== "closed" && item.status !== "inactive").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Name<input name="name" required /></label>
-                  <label>Starts<input name="starts_on" required type="date" /></label>
-                  <label>Ends<input name="ends_on" required type="date" /></label>
-                  <label>Status
-                    <select name="status"><option value="planned">Planned</option><option value="active">Active</option><option value="closed">Closed</option><option value="inactive">Inactive</option></select>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <label>{t("Starts")}<input name="starts_on" required type="date" /></label>
+                  <label>{t("Ends")}<input name="ends_on" required type="date" /></label>
+                  <label>{t("Status")}{" "}<select name="status"><option value="planned">{t("Planned")}</option><option value="active">{t("Active")}</option><option value="closed">{t("Closed")}</option><option value="inactive">{t("Inactive")}</option></select>
                   </label>
-                  <button disabled={busy || !academic.academic_years.some((item) => item.status !== "closed" && item.status !== "inactive")} type="submit">Add session</button>
+                  <button disabled={busy || !academic.academic_years.some((item) => item.status !== "closed" && item.status !== "inactive")} type="submit">{t("Add session")}</button>
                 </form>
                 <form onSubmit={(event) => void submitClassLevel(event)}>
-                  <h3>Class level</h3>
-                  <label>Code (optional)<input name="code" /></label>
-                  <label>Name<input name="name" required /></label>
-                  <label>Name in Bengali<input name="name_bn" /></label>
-                  <label>Display order<input min="0" name="sort_order" type="number" defaultValue="0" /></label>
-                  <label>Status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-                  <button disabled={busy} type="submit">Add class level</button>
+                  <h3>{t("Class level")}</h3>
+                  <label>{t("Code (optional)")}<input name="code" /></label>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <label>{t("Name in Bengali")}<input name="name_bn" /></label>
+                  <label>{t("Display order")}<input min="0" name="sort_order" type="number" defaultValue="0" /></label>
+                  <label>{t("Status")}<select name="status"><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
+                  <button disabled={busy} type="submit">{t("Add class level")}</button>
                 </form>
                 <form onSubmit={(event) => void submitAcademicSetup(event, "academic-classes")}>
-                  <h3>Class</h3>
-                  <label>Name<input name="name" required /></label>
-                  <label>Class level
-                    <select name="level_public_id">
-                      <option value="">No level</option>
+                  <h3>{t("Class")}</h3>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <label>{t("Class level")}{" "}<select name="level_public_id">
+                      <option value="">{t("No level")}</option>
                       {academic.class_levels.filter((item) => item.status === "active").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Capacity<input min="1" name="capacity" type="number" /></label>
-                  <button disabled={busy} type="submit">Add class</button>
+                  <label>{t("Capacity")}<input min="1" name="capacity" type="number" /></label>
+                  <button disabled={busy} type="submit">{t("Add class")}</button>
                 </form>
                 <form onSubmit={(event) => void submitSection(event)}>
-                  <h3>Section</h3>
-                  <label>Class
-                    <select name="class_id" required>
+                  <h3>{t("Section")}</h3>
+                  <label>{t("Class")}{" "}<select name="class_id" required>
                       {academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Name<input name="name" required /></label>
-                  <label>Capacity<input min="1" name="capacity" type="number" /></label>
-                  <button disabled={busy || academic.classes.length === 0} type="submit">Add section</button>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <label>{t("Capacity")}<input min="1" name="capacity" type="number" /></label>
+                  <button disabled={busy || academic.classes.length === 0} type="submit">{t("Add section")}</button>
                 </form>
                 <form onSubmit={(event) => void submitAcademicSetup(event, "academic-groups")}>
-                  <h3>Group</h3>
-                  <label>Name<input name="name" required /></label>
-                  <button disabled={busy} type="submit">Add group</button>
+                  <h3>{t("Group")}</h3>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <button disabled={busy} type="submit">{t("Add group")}</button>
                 </form>
                 <form onSubmit={(event) => void submitAcademicSetup(event, "academic-shifts")}>
-                  <h3>Shift</h3>
-                  <label>Name<input name="name" required /></label>
-                  <button disabled={busy} type="submit">Add shift</button>
+                  <h3>{t("Shift")}</h3>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <button disabled={busy} type="submit">{t("Add shift")}</button>
                 </form>
               </div>
               <div className="setup-grid">
                 <form onSubmit={(event) => void submitDepartment(event)}>
-                  <h3>Department</h3>
-                  <label>Code<input name="code" /></label>
-                  <label>Name<input name="name" required /></label>
-                  <label>Name in Bengali<input name="name_bn" /></label>
-                  <label>Status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-                  <button disabled={busy} type="submit">Add department</button>
+                  <h3>{t("Department")}</h3>
+                  <label>{t("Code")}<input name="code" /></label>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <label>{t("Name in Bengali")}<input name="name_bn" /></label>
+                  <label>{t("Status")}<select name="status"><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
+                  <button disabled={busy} type="submit">{t("Add department")}</button>
                 </form>
                 <form onSubmit={(event) => void submitSubject(event)}>
-                  <h3>Subject</h3>
-                  <label>Code<input name="code" required /></label>
-                  <label>Name<input name="name" required /></label>
-                  <label>Name in Bengali<input name="name_bn" /></label>
-                  <label>Type
-                    <select name="subject_type">
-                      <option value="compulsory">Compulsory</option>
-                      <option value="optional">Optional</option>
-                      <option value="elective">Elective</option>
+                  <h3>{t("Subject")}</h3>
+                  <label>{t("Code")}<input name="code" required /></label>
+                  <label>{t("Name")}<input name="name" required /></label>
+                  <label>{t("Name in Bengali")}<input name="name_bn" /></label>
+                  <label>{t("Type")}{" "}<select name="subject_type">
+                      <option value="compulsory">{t("Compulsory")}</option>
+                      <option value="optional">{t("Optional")}</option>
+                      <option value="elective">{t("Elective")}</option>
                     </select>
                   </label>
-                  <label>Department
-                    <select name="department_public_id">
-                      <option value="">No department</option>
+                  <label>{t("Department")}{" "}<select name="department_public_id">
+                      <option value="">{t("No department")}</option>
                       {academic.departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Credit hours<input min="0.01" name="credit_hours" step="0.01" type="number" /></label>
-                  <label>Status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-                  <button disabled={busy} type="submit">Add subject</button>
+                  <label>{t("Credit hours")}<input min="0.01" name="credit_hours" step="0.01" type="number" /></label>
+                  <label>{t("Status")}<select name="status"><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
+                  <button disabled={busy} type="submit">{t("Add subject")}</button>
                 </form>
                 <form onSubmit={(event) => void submitClassSubject(event)}>
-                  <h3>Assign subject to class</h3>
-                  <label>Academic session
-                    <select name="academic_session_id" required>
+                  <h3>{t("Assign subject to class")}</h3>
+                  <label>{t("Academic session")}{" "}<select name="academic_session_id" required>
                       {academic.sessions.filter((item) => item.status === "active" || item.status === "planned").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Class
-                    <select
+                  <label>{t("Class")}{" "}<select
                       name="class_id"
                       onChange={(event) => setClassSubjectClassId(event.target.value)}
                       required
                       value={classSubjectClassId}
                     >
-                      <option value="">Select class</option>
+                      <option value="">{t("Select class")}</option>
                       {academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Section (optional)
-                    <select name="section_id">
-                      <option value="">All class sections</option>
+                  <label>{t("Section (optional)")}{" "}<select name="section_id">
+                      <option value="">{t("All class sections")}</option>
                       {(academic.classes.find((item) => item.id === classSubjectClassId)?.sections ?? [])
                         .filter((item) => item.status === "active")
                         .map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Subject
-                    <select name="subject_public_id" required>
+                  <label>{t("Subject")}{" "}<select name="subject_public_id" required>
                       {academic.subjects.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
                     </select>
                   </label>
-                  <label>Requirement
-                    <select name="is_compulsory">
-                      <option value="true">Compulsory</option>
-                      <option value="false">Optional / elective</option>
+                  <label>{t("Requirement")}{" "}<select name="is_compulsory">
+                      <option value="true">{t("Compulsory")}</option>
+                      <option value="false">{t("Optional / elective")}</option>
                     </select>
                   </label>
-                  <label>Credit hours<input min="0" name="credit_hours" step="0.25" type="number" /></label>
+                  <label>{t("Credit hours")}<input min="0" name="credit_hours" step="0.25" type="number" /></label>
                   <button disabled={busy || !academic.sessions.length || !academic.classes.length || !academic.subjects.length} type="submit">
-                    Save class subject
-                  </button>
+                    {t("Save class subject")}{" "}</button>
                 </form>
                 <form onSubmit={(event) => void submitClassTeacher(event)}>
-                  <h3>Assign class teacher</h3>
-                  <label>Academic session
-                    <select name="academic_session_id" required>
+                  <h3>{t("Assign class teacher")}</h3>
+                  <label>{t("Academic session")}{" "}<select name="academic_session_id" required>
                       {academic.sessions.filter((item) => item.status === "active" || item.status === "planned").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Class
-                    <select
+                  <label>{t("Class")}{" "}<select
                       name="class_id"
                       onChange={(event) => setClassTeacherClassId(event.target.value)}
                       required
                       value={classTeacherClassId}
                     >
-                      <option value="">Select class</option>
+                      <option value="">{t("Select class")}</option>
                       {academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Section
-                    <select name="section_id">
-                      <option value="">All sections</option>
+                  <label>{t("Section")}{" "}<select name="section_id">
+                      <option value="">{t("All sections")}</option>
                       {academic.classes.find((item) => item.id === classTeacherClassId)?.sections.map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Teacher
-                    <select name="employee_public_id" required>
+                  <label>{t("Teacher")}{" "}<select name="employee_public_id" required>
                       {academicTeachers.map((item) => <option key={item.id} value={item.id}>{item.employee_number} · {item.full_name}</option>)}
                     </select>
                   </label>
-                  <label>Starts on<input defaultValue={new Date().toISOString().slice(0, 10)} name="starts_on" required type="date" /></label>
+                  <label>{t("Starts on")}<input defaultValue={new Date().toISOString().slice(0, 10)} name="starts_on" required type="date" /></label>
                   <button disabled={busy || !academic.sessions.length || !academic.classes.length || !academicTeachers.length} type="submit">
-                    Assign teacher
-                  </button>
-                  {!academicTeachers.length && <p className="field-hint">Add an active teacher employee record before assigning class teachers.</p>}
+                    {t("Assign teacher")}{" "}</button>
+                  {!academicTeachers.length && <p className="field-hint">{t("Add an active teacher employee record before assigning class teachers.")}</p>}
                 </form>
               </div>
               <div className="setup-grid">
                 <form onSubmit={(event) => void updateAcademicItem(event, "year")}>
-                  <h3>Update academic year</h3>
-                  <label>Year
-                    <select
+                  <h3>{t("Update academic year")}</h3>
+                  <label>{t("Year")}{" "}<select
                       name="public_id"
                       onChange={(event) => setYearEditorId(event.target.value)}
                       required
                       value={yearEditorId}
                     >
-                      <option value="">Select academic year</option>
+                      <option value="">{t("Select academic year")}</option>
                       {academic.academic_years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
@@ -1605,29 +1579,27 @@ export default function StudentManagement() {
                     const year = academic.academic_years.find((item) => item.id === yearEditorId);
                     return (
                       <>
-                        <label>Name<input defaultValue={year?.name ?? ""} key={`${yearEditorId}-year-name`} name="name" required /></label>
-                        <label>Starts<input defaultValue={year?.starts_on ?? ""} key={`${yearEditorId}-year-starts`} name="starts_on" required type="date" /></label>
-                        <label>Ends<input defaultValue={year?.ends_on ?? ""} key={`${yearEditorId}-year-ends`} name="ends_on" required type="date" /></label>
-                        <label>Status
-                          <select defaultValue={year?.status ?? "planned"} key={`${yearEditorId}-year-status`} name="status">
-                            <option value="planned">Planned</option><option value="active">Active</option><option value="closed">Closed</option><option value="inactive">Inactive</option>
+                        <label>{t("Name")}<input defaultValue={year?.name ?? ""} key={`${yearEditorId}-year-name`} name="name" required /></label>
+                        <label>{t("Starts")}<input defaultValue={year?.starts_on ?? ""} key={`${yearEditorId}-year-starts`} name="starts_on" required type="date" /></label>
+                        <label>{t("Ends")}<input defaultValue={year?.ends_on ?? ""} key={`${yearEditorId}-year-ends`} name="ends_on" required type="date" /></label>
+                        <label>{t("Status")}{" "}<select defaultValue={year?.status ?? "planned"} key={`${yearEditorId}-year-status`} name="status">
+                            <option value="planned">{t("Planned")}</option><option value="active">{t("Active")}</option><option value="closed">{t("Closed")}</option><option value="inactive">{t("Inactive")}</option>
                           </select>
                         </label>
                       </>
                     );
                   })()}
-                  <button disabled={busy || !yearEditorId} type="submit">Update year</button>
+                  <button disabled={busy || !yearEditorId} type="submit">{t("Update year")}</button>
                 </form>
                 <form onSubmit={(event) => void updateAcademicItem(event, "class-level")}>
-                  <h3>Update class level</h3>
-                  <label>Class level
-                    <select
+                  <h3>{t("Update class level")}</h3>
+                  <label>{t("Class level")}{" "}<select
                       name="public_id"
                       onChange={(event) => setClassLevelEditorId(event.target.value)}
                       required
                       value={classLevelEditorId}
                     >
-                      <option value="">Select class level</option>
+                      <option value="">{t("Select class level")}</option>
                       {academic.class_levels.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
@@ -1635,26 +1607,25 @@ export default function StudentManagement() {
                     const level = academic.class_levels.find((item) => item.id === classLevelEditorId);
                     return (
                       <>
-                        <label>Code<input defaultValue={level?.code ?? ""} key={`${classLevelEditorId}-level-code`} name="code" /></label>
-                        <label>Name<input defaultValue={level?.name ?? ""} key={`${classLevelEditorId}-level-name`} name="name" required /></label>
-                        <label>Name in Bengali<input defaultValue={level?.name_bn ?? ""} key={`${classLevelEditorId}-level-bn`} name="name_bn" /></label>
-                        <label>Display order<input defaultValue={level?.sort_order ?? 0} key={`${classLevelEditorId}-level-order`} min="0" name="sort_order" type="number" /></label>
-                        <label>Status<select defaultValue={level?.status ?? "active"} key={`${classLevelEditorId}-level-status`} name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+                        <label>{t("Code")}<input defaultValue={level?.code ?? ""} key={`${classLevelEditorId}-level-code`} name="code" /></label>
+                        <label>{t("Name")}<input defaultValue={level?.name ?? ""} key={`${classLevelEditorId}-level-name`} name="name" required /></label>
+                        <label>{t("Name in Bengali")}<input defaultValue={level?.name_bn ?? ""} key={`${classLevelEditorId}-level-bn`} name="name_bn" /></label>
+                        <label>{t("Display order")}<input defaultValue={level?.sort_order ?? 0} key={`${classLevelEditorId}-level-order`} min="0" name="sort_order" type="number" /></label>
+                        <label>{t("Status")}<select defaultValue={level?.status ?? "active"} key={`${classLevelEditorId}-level-status`} name="status"><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
                       </>
                     );
                   })()}
-                  <button disabled={busy || !classLevelEditorId} type="submit">Update class level</button>
+                  <button disabled={busy || !classLevelEditorId} type="submit">{t("Update class level")}</button>
                 </form>
                 <form onSubmit={(event) => void updateSession(event)}>
-                  <h3>Update academic session</h3>
-                  <label>Session
-                    <select
+                  <h3>{t("Update academic session")}</h3>
+                  <label>{t("Session")}{" "}<select
                       name="session_id"
                       onChange={(event) => setSessionEditorId(event.target.value)}
                       required
                       value={sessionEditorId}
                     >
-                      <option value="">Select session</option>
+                      <option value="">{t("Select session")}</option>
                       {academic.sessions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
@@ -1662,107 +1633,100 @@ export default function StudentManagement() {
                     const session = academic.sessions.find((item) => item.id === sessionEditorId);
                     return (
                       <>
-                        <label>Academic year
-                          <select defaultValue={session?.academic_year.id ?? ""} key={`${sessionEditorId}-year`} name="academic_year_id" required>
+                        <label>{t("Academic year")}{" "}<select defaultValue={session?.academic_year.id ?? ""} key={`${sessionEditorId}-year`} name="academic_year_id" required>
                             {academic.academic_years.filter((item) => item.status !== "closed" && item.status !== "inactive").map((item) => (
                               <option key={item.id} value={item.id}>{item.name}</option>
                             ))}
                           </select>
                         </label>
-                        <label>Starts<input defaultValue={session?.starts_on ?? ""} key={`${sessionEditorId}-starts`} name="starts_on" required type="date" /></label>
-                        <label>Ends<input defaultValue={session?.ends_on ?? ""} key={`${sessionEditorId}-ends`} name="ends_on" required type="date" /></label>
-                        <label>Status
-                          <select defaultValue={session?.status ?? "planned"} key={`${sessionEditorId}-status`} name="status">
-                            <option value="planned">Planned</option>
-                            <option value="active">Active</option>
-                            <option value="closed">Closed</option>
-                            <option value="inactive">Inactive</option>
+                        <label>{t("Starts")}<input defaultValue={session?.starts_on ?? ""} key={`${sessionEditorId}-starts`} name="starts_on" required type="date" /></label>
+                        <label>{t("Ends")}<input defaultValue={session?.ends_on ?? ""} key={`${sessionEditorId}-ends`} name="ends_on" required type="date" /></label>
+                        <label>{t("Status")}{" "}<select defaultValue={session?.status ?? "planned"} key={`${sessionEditorId}-status`} name="status">
+                            <option value="planned">{t("Planned")}</option>
+                            <option value="active">{t("Active")}</option>
+                            <option value="closed">{t("Closed")}</option>
+                            <option value="inactive">{t("Inactive")}</option>
                           </select>
                         </label>
                       </>
                     );
                   })()}
-                  <button disabled={busy || !sessionEditorId} type="submit">Update session</button>
+                  <button disabled={busy || !sessionEditorId} type="submit">{t("Update session")}</button>
                 </form>
                 <form onSubmit={(event) => void updateCapacity(event, "class")}>
-                  <h3>Class capacity</h3>
-                  <label>Class
-                    <select
+                  <h3>{t("Class capacity")}</h3>
+                  <label>{t("Class")}{" "}<select
                       name="class_id"
                       onChange={(event) => setClassCapacityId(event.target.value)}
                       required
                       value={classCapacityId}
                     >
-                      <option value="">Select class</option>
+                      <option value="">{t("Select class")}</option>
                       {academic.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Class level
-                    <select
+                  <label>{t("Class level")}{" "}<select
                       defaultValue={academic.classes.find((item) => item.id === classCapacityId)?.academic_level?.id ?? ""}
                       key={`${classCapacityId}-academic-level`}
                       name="level_public_id"
                     >
-                      <option value="">No level</option>
+                      <option value="">{t("No level")}</option>
                       {academic.class_levels.filter((item) => item.status === "active").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Capacity<input min="1" name="capacity" type="number" /></label>
-                  <label>Status<select name="status"><option value="">Keep status</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-                  <button disabled={busy || !academic.classes.length} type="submit">Update class capacity</button>
+                  <label>{t("Capacity")}<input min="1" name="capacity" type="number" /></label>
+                  <label>{t("Status")}<select name="status"><option value="">{t("Keep status")}</option><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
+                  <button disabled={busy || !academic.classes.length} type="submit">{t("Update class capacity")}</button>
                 </form>
                 <form onSubmit={(event) => void updateCapacity(event, "section")}>
-                  <h3>Section capacity</h3>
-                  <label>Class
-                    <select
+                  <h3>{t("Section capacity")}</h3>
+                  <label>{t("Class")}{" "}<select
                       name="class_id"
                       onChange={(event) => setClassSubjectClassId(event.target.value)}
                       required
                       value={classSubjectClassId}
                     >
-                      <option value="">Select class</option>
+                      <option value="">{t("Select class")}</option>
                       {academic.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Section
-                    <select name="section_id" required>
+                  <label>{t("Section")}{" "}<select name="section_id" required>
                       {academic.classes.find((item) => item.id === classSubjectClassId)?.sections.map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Capacity<input min="1" name="capacity" type="number" /></label>
-                  <label>Status<select name="status"><option value="">Keep status</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-                  <button disabled={busy || !classSubjectClassId} type="submit">Update section capacity</button>
+                  <label>{t("Capacity")}<input min="1" name="capacity" type="number" /></label>
+                  <label>{t("Status")}<select name="status"><option value="">{t("Keep status")}</option><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
+                  <button disabled={busy || !classSubjectClassId} type="submit">{t("Update section capacity")}</button>
                 </form>
               </div>
               <div className="setup-grid">
                 <form onSubmit={(event) => void updateAcademicItem(event, "group")}>
-                  <h3>Group status</h3>
-                  <label>Group<select name="public_id" required><option value="">Select group</option>{academic.groups.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                  <label>Status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-                  <button disabled={busy || !academic.groups.length} type="submit">Update group</button>
+                  <h3>{t("Group status")}</h3>
+                  <label>{t("Group")}<select name="public_id" required><option value="">{t("Select group")}</option>{academic.groups.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                  <label>{t("Status")}<select name="status"><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
+                  <button disabled={busy || !academic.groups.length} type="submit">{t("Update group")}</button>
                 </form>
                 <form onSubmit={(event) => void updateAcademicItem(event, "shift")}>
-                  <h3>Shift status</h3>
-                  <label>Shift<select name="public_id" required><option value="">Select shift</option>{academic.shifts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                  <label>Status<select name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-                  <button disabled={busy || !academic.shifts.length} type="submit">Update shift</button>
+                  <h3>{t("Shift status")}</h3>
+                  <label>{t("Shift")}<select name="public_id" required><option value="">{t("Select shift")}</option>{academic.shifts.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                  <label>{t("Status")}<select name="status"><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
+                  <button disabled={busy || !academic.shifts.length} type="submit">{t("Update shift")}</button>
                 </form>
               </div>
               <div className="setup-grid">
                 <form onSubmit={(event) => void updateCatalogEntry(event, "department")}>
-                  <h3>Update department</h3>
-                  <label>Department
-                    <select
+                  <h3>{t("Update department")}</h3>
+                  <label>{t("Department")}{" "}<select
                       name="public_id"
                       onChange={(event) => setDepartmentEditorId(event.target.value)}
                       required
                       value={departmentEditorId}
                     >
-                      <option value="">Select department</option>
+                      <option value="">{t("Select department")}</option>
                       {academic.departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
@@ -1770,25 +1734,24 @@ export default function StudentManagement() {
                     const department = academic.departments.find((item) => item.id === departmentEditorId);
                     return (
                       <>
-                        <label>Code<input defaultValue={department?.code ?? ""} key={`${departmentEditorId}-code`} name="code" /></label>
-                        <label>Name<input defaultValue={department?.name ?? ""} key={`${departmentEditorId}-name`} name="name" required /></label>
-                        <label>Name in Bengali<input defaultValue={department?.name_bn ?? ""} key={`${departmentEditorId}-bn`} name="name_bn" /></label>
-                        <label>Status<select defaultValue={department?.status ?? "active"} key={`${departmentEditorId}-status`} name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+                        <label>{t("Code")}<input defaultValue={department?.code ?? ""} key={`${departmentEditorId}-code`} name="code" /></label>
+                        <label>{t("Name")}<input defaultValue={department?.name ?? ""} key={`${departmentEditorId}-name`} name="name" required /></label>
+                        <label>{t("Name in Bengali")}<input defaultValue={department?.name_bn ?? ""} key={`${departmentEditorId}-bn`} name="name_bn" /></label>
+                        <label>{t("Status")}<select defaultValue={department?.status ?? "active"} key={`${departmentEditorId}-status`} name="status"><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
                       </>
                     );
                   })()}
-                  <button disabled={busy || !departmentEditorId} type="submit">Update department</button>
+                  <button disabled={busy || !departmentEditorId} type="submit">{t("Update department")}</button>
                 </form>
                 <form onSubmit={(event) => void updateCatalogEntry(event, "subject")}>
-                  <h3>Update subject</h3>
-                  <label>Subject
-                    <select
+                  <h3>{t("Update subject")}</h3>
+                  <label>{t("Subject")}{" "}<select
                       name="public_id"
                       onChange={(event) => setSubjectEditorId(event.target.value)}
                       required
                       value={subjectEditorId}
                     >
-                      <option value="">Select subject</option>
+                      <option value="">{t("Select subject")}</option>
                       {academic.subjects.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
                     </select>
                   </label>
@@ -1796,112 +1759,107 @@ export default function StudentManagement() {
                     const subject = academic.subjects.find((item) => item.id === subjectEditorId);
                     return (
                       <>
-                        <label>Code<input defaultValue={subject?.code ?? ""} key={`${subjectEditorId}-code`} name="code" required /></label>
-                        <label>Name<input defaultValue={subject?.name ?? ""} key={`${subjectEditorId}-name`} name="name" required /></label>
-                        <label>Name in Bengali<input defaultValue={subject?.name_bn ?? ""} key={`${subjectEditorId}-bn`} name="name_bn" /></label>
-                        <label>Type
-                          <select defaultValue={subject?.subject_type ?? "compulsory"} key={`${subjectEditorId}-type`} name="subject_type">
-                            <option value="compulsory">Compulsory</option>
-                            <option value="optional">Optional</option>
-                            <option value="elective">Elective</option>
+                        <label>{t("Code")}<input defaultValue={subject?.code ?? ""} key={`${subjectEditorId}-code`} name="code" required /></label>
+                        <label>{t("Name")}<input defaultValue={subject?.name ?? ""} key={`${subjectEditorId}-name`} name="name" required /></label>
+                        <label>{t("Name in Bengali")}<input defaultValue={subject?.name_bn ?? ""} key={`${subjectEditorId}-bn`} name="name_bn" /></label>
+                        <label>{t("Type")}{" "}<select defaultValue={subject?.subject_type ?? "compulsory"} key={`${subjectEditorId}-type`} name="subject_type">
+                            <option value="compulsory">{t("Compulsory")}</option>
+                            <option value="optional">{t("Optional")}</option>
+                            <option value="elective">{t("Elective")}</option>
                           </select>
                         </label>
-                        <label>Department
-                          <select defaultValue={subject?.department?.id ?? ""} key={`${subjectEditorId}-department`} name="department_public_id">
-                            <option value="">No department</option>
+                        <label>{t("Department")}{" "}<select defaultValue={subject?.department?.id ?? ""} key={`${subjectEditorId}-department`} name="department_public_id">
+                            <option value="">{t("No department")}</option>
                             {academic.departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                           </select>
                         </label>
-                        <label>Credit hours<input defaultValue={subject?.credit_hours ?? ""} key={`${subjectEditorId}-credits`} min="0.01" name="credit_hours" step="0.01" type="number" /></label>
-                        <label>Status<select defaultValue={subject?.status ?? "active"} key={`${subjectEditorId}-status`} name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+                        <label>{t("Credit hours")}<input defaultValue={subject?.credit_hours ?? ""} key={`${subjectEditorId}-credits`} min="0.01" name="credit_hours" step="0.01" type="number" /></label>
+                        <label>{t("Status")}<select defaultValue={subject?.status ?? "active"} key={`${subjectEditorId}-status`} name="status"><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option></select></label>
                       </>
                     );
                   })()}
-                  <button disabled={busy || !subjectEditorId} type="submit">Update subject</button>
+                  <button disabled={busy || !subjectEditorId} type="submit">{t("Update subject")}</button>
                 </form>
               </div>
               <div className="academic-summary">
-                <h3>Search and filter academic classes</h3>
+                <h3>{t("Search and filter academic classes")}</h3>
                 <form className="inline-form" onSubmit={(event) => void searchAcademicClasses(event)}>
-                  <label>Class name or level<input onChange={(event) => setAcademicClassSearch(event.target.value)} value={academicClassSearch} /></label>
-                  <label>Status
-                    <select onChange={(event) => setAcademicClassStatus(event.target.value)} value={academicClassStatus}>
-                      <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+                  <label>{t("Class name or level")}<input onChange={(event) => setAcademicClassSearch(event.target.value)} value={academicClassSearch} /></label>
+                  <label>{t("Status")}{" "}<select onChange={(event) => setAcademicClassStatus(event.target.value)} value={academicClassStatus}>
+                      <option value="">{t("All statuses")}</option><option value="active">{t("Active")}</option><option value="inactive">{t("Inactive")}</option>
                     </select>
                   </label>
-                  <button disabled={busy} type="submit">Search classes</button>
+                  <button disabled={busy} type="submit">{t("Search classes")}</button>
                 </form>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Class</th><th>Level</th><th>Sections</th><th>Capacity</th><th>Active enrollment</th><th>Status</th></tr></thead>
+                    <thead><tr><th>{t("Class")}</th><th>{t("Level")}</th><th>{t("Sections")}</th><th>{t("Capacity")}</th><th>{t("Active enrollment")}</th><th>{t("Status")}</th></tr></thead>
                     <tbody>
                       {academicClassResults.map((item) => (
                         <tr key={item.id}>
                           <td>{item.name}</td>
                           <td>{item.academic_level?.name ?? item.level ?? "—"}</td>
                           <td>{item.sections.map((section) => section.name).join(", ") || "—"}</td>
-                          <td>{item.capacity ?? "—"}</td>
-                          <td>{item.active_enrollment_count ?? 0}</td>
-                          <td>{item.status}</td>
+                          <td>{item.capacity === null ? "—" : formatNumber(item.capacity)}</td>
+                          <td>{formatNumber(item.active_enrollment_count ?? 0)}</td>
+                          <td>{translateMessage(item.status)}</td>
                         </tr>
                       ))}
-                      {!academicClassResults.length && <tr><td colSpan={6}>No classes match this search.</td></tr>}
+                      {!academicClassResults.length && <tr><td colSpan={6}>{t("No classes match this search.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
                 <div className="pagination">
-                  <button className="button-secondary" disabled={busy || academicClassPage <= 1} onClick={() => void loadAcademicClasses(academicClassPage - 1, academicClassSearch, academicClassStatus)} type="button">Previous</button>
-                  <span>Page {academicClassPage} of {academicClassLastPage}</span>
-                  <button className="button-secondary" disabled={busy || academicClassPage >= academicClassLastPage} onClick={() => void loadAcademicClasses(academicClassPage + 1, academicClassSearch, academicClassStatus)} type="button">Next</button>
+                  <button className="button-secondary" disabled={busy || academicClassPage <= 1} onClick={() => void loadAcademicClasses(academicClassPage - 1, academicClassSearch, academicClassStatus)} type="button">{t("Previous")}</button>
+                  <span>{t("Page")}{" "}{formatNumber(academicClassPage)} {t("of")}{" "}{formatNumber(academicClassLastPage)}</span>
+                  <button className="button-secondary" disabled={busy || academicClassPage >= academicClassLastPage} onClick={() => void loadAcademicClasses(academicClassPage + 1, academicClassSearch, academicClassStatus)} type="button">{t("Next")}</button>
                 </div>
-                <h3>Enrollment and capacity report</h3>
+                <h3>{t("Enrollment and capacity report")}</h3>
                 <form className="inline-form" onSubmit={(event) => void loadEnrollmentReport(event)}>
-                  <label>Academic year
-                    <select name="academic_year_id">
-                      <option value="">All years</option>
+                  <label>{t("Academic year")}{" "}<select name="academic_year_id">
+                      <option value="">{t("All years")}</option>
                       {academic.academic_years.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Academic session
-                    <select name="academic_session_id">
-                      <option value="">All sessions</option>
+                  <label>{t("Academic session")}{" "}<select name="academic_session_id">
+                      <option value="">{t("All sessions")}</option>
                       {academic.sessions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <button disabled={busy} type="submit">Load report</button>
+                  <button disabled={busy} type="submit">{t("Load report")}</button>
                 </form>
                 {academicReport && (
                   <>
-                    <p>{academicReport.meta.active_enrollment_count} active enrollment(s) · {academicReport.meta.pending_admission_count} pending admission(s)</p>
+                    <p>{formatNumber(academicReport.meta.active_enrollment_count)} {t("active enrollment(s) ·")}{" "}{formatNumber(academicReport.meta.pending_admission_count)} {t("pending admission(s)")}</p>
                     <div className="student-table-wrap">
                       <table className="student-table">
-                        <thead><tr><th>Class / section</th><th>Capacity</th><th>Active</th><th>Pending</th><th>Available capacity</th></tr></thead>
+                        <thead><tr><th>{t("Class / section")}</th><th>{t("Capacity")}</th><th>{t("Active")}</th><th>{t("Pending")}</th><th>{t("Available capacity")}</th></tr></thead>
                         <tbody>{academicReport.data.map((row) => (
                           <tr key={`${row.class.id}-${row.section?.id ?? "class"}`}>
                             <td>{row.class.name}{row.section ? ` / ${row.section.name}` : ""}</td>
-                            <td>{row.capacity ?? "—"}</td>
-                            <td>{row.active_enrollment_count}</td>
-                            <td>{row.pending_admission_count}</td>
-                            <td>{row.available_capacity ?? "—"}</td>
+                            <td>{row.capacity === null ? "—" : formatNumber(row.capacity)}</td>
+                            <td>{formatNumber(row.active_enrollment_count)}</td>
+                            <td>{formatNumber(row.pending_admission_count)}</td>
+                            <td>{row.available_capacity === null ? "—" : formatNumber(row.available_capacity)}</td>
                           </tr>
-                        ))}{!academicReport.data.length && <tr><td colSpan={5}>No current enrollments match this report.</td></tr>}</tbody>
+                        ))}{!academicReport.data.length && <tr><td colSpan={5}>{t("No current enrollments match this report.")}</td></tr>}</tbody>
                       </table>
                     </div>
                   </>
                 )}
-                <h3>Configured departments and subjects</h3>
+                <h3>{t("Configured departments and subjects")}</h3>
                 <ul>{academic.departments.map((item) => <li key={item.id}>{item.code ? `${item.code} · ` : ""}{item.name}{item.name_bn ? ` / ${item.name_bn}` : ""}</li>)}</ul>
                 <ul>{academic.subjects.map((item) => <li key={item.id}>{item.code} · {item.name} ({item.subject_type})</li>)}</ul>
-                <h3>Academic years and class levels</h3>
-                <ul>{academic.academic_years.map((item) => <li key={item.id}>{item.name} · {item.starts_on} to {item.ends_on} · {item.status}</li>)}</ul>
-                <ul>{academic.class_levels.map((item) => <li key={item.id}>{item.code ? `${item.code} · ` : ""}{item.name}{item.name_bn ? ` / ${item.name_bn}` : ""} · {item.status}</li>)}</ul>
-                <h3>Class subject offerings</h3>
+                <h3>{t("Academic years and class levels")}</h3>
+                <ul>{academic.academic_years.map((item) => <li key={item.id}>{item.name} · {formatDate(item.starts_on)} {t("to")}{" "}{formatDate(item.ends_on)} · {translateMessage(item.status)}</li>)}</ul>
+                <ul>{academic.class_levels.map((item) => <li key={item.id}>{item.code ? `${item.code} · ` : ""}{item.name}{item.name_bn ? ` / ${item.name_bn}` : ""} · {translateMessage(item.status)}</li>)}</ul>
+                <h3>{t("Class subject offerings")}</h3>
                 <ul>{academic.class_subjects.map((item) => (
-                  <li key={item.id}>{item.academic_session.name} · {item.class.name}{item.section ? ` / ${item.section.name}` : ""} · {item.subject.code} {item.subject.name} · {item.is_compulsory ? "Compulsory" : "Optional"}</li>
+                  <li key={item.id}>{item.academic_session.name} · {item.class.name}{item.section ? ` / ${item.section.name}` : ""} · {item.subject.code} {item.subject.name} · {item.is_compulsory ? t("Compulsory") : t("Optional")}</li>
                 ))}</ul>
-                <h3>Class teacher assignments</h3>
+                <h3>{t("Class teacher assignments")}</h3>
                 <ul>{academic.class_teacher_assignments.map((item) => (
-                  <li key={item.id}>{item.academic_session.name} · {item.class.name}{item.section ? ` / ${item.section.name}` : ""} · {item.teacher.full_name} · from {item.starts_on}</li>
+                  <li key={item.id}>{item.academic_session.name} · {item.class.name}{item.section ? ` / ${item.section.name}` : ""} · {item.teacher.full_name} {t("· from")}{" "}{formatDate(item.starts_on)}</li>
                 ))}</ul>
               </div>
             </details>
@@ -1910,39 +1868,36 @@ export default function StudentManagement() {
           <section className="student-card">
             <div className="section-heading">
               <div>
-                <h2>Student register</h2>
-                <p>{total} record(s) · select a row to view the full profile.</p>
+                <h2>{t("Student register")}</h2>
+                <p>{formatNumber(total)} {t("record(s) · select a row to view the full profile.")}</p>
               </div>
               {isInstitutionAdmin && (
                 <button className="button-secondary" onClick={() => void downloadCsv()} type="button">
-                  Export filtered CSV
-                </button>
+                  {t("Export filtered CSV")}{" "}</button>
               )}
             </div>
             <div className="student-filters">
               <label>
-                Search
-                <input
+                {t("Search")}{" "}<input
                   onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                  placeholder="Name, student ID, phone or guardian"
+                  placeholder={t("Name, student ID, phone or guardian")}
                   value={search}
                 />
               </label>
               <label>
-                Admission status
-                <select onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} value={statusFilter}>
-                  <option value="">All statuses</option>
-                  <option value="pending">Pending</option>
-                  <option value="admitted">Admitted</option>
-                  <option value="rejected">Rejected</option>
-                  <option value="withdrawn">Withdrawn</option>
+                {t("Admission status")}{" "}<select onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} value={statusFilter}>
+                  <option value="">{t("All statuses")}</option>
+                  <option value="pending">{t("Pending")}</option>
+                  <option value="admitted">{t("Admitted")}</option>
+                  <option value="rejected">{t("Rejected")}</option>
+                  <option value="withdrawn">{t("Withdrawn")}</option>
                 </select>
               </label>
             </div>
             <div className="student-table-wrap">
               <table className="student-table">
                 <thead>
-                  <tr><th>Student ID</th><th>Name</th><th>Academic placement</th><th>Status</th></tr>
+                  <tr><th>{t("Student ID")}</th><th>{t("Name")}</th><th>{t("Academic placement")}</th><th>{t("Status")}</th></tr>
                 </thead>
                 <tbody>
                   {students.map((student) => (
@@ -1952,37 +1907,35 @@ export default function StudentManagement() {
                       <td>{student.current_enrollment
                         ? `${student.current_enrollment.class.name}${student.current_enrollment.section ? ` · ${student.current_enrollment.section.name}` : ""} · Roll ${student.current_enrollment.roll_number}`
                         : "—"}</td>
-                      <td><span className={`status-pill status-${student.status}`}>{student.status}</span></td>
+                      <td><span className={`status-pill status-${student.status}`}>{translateMessage(student.status)}</span></td>
                     </tr>
                   ))}
-                  {students.length === 0 && <tr><td colSpan={4}>No students match these filters.</td></tr>}
+                  {students.length === 0 && <tr><td colSpan={4}>{t("No students match these filters.")}</td></tr>}
                 </tbody>
               </table>
             </div>
             <div className="pagination">
-              <button className="button-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)} type="button">Previous</button>
-              <span>Page {page} of {lastPage}</span>
-              <button className="button-secondary" disabled={page >= lastPage} onClick={() => setPage(page + 1)} type="button">Next</button>
+              <button className="button-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)} type="button">{t("Previous")}</button>
+              <span>{t("Page")}{" "}{formatNumber(page)} {t("of")}{" "}{formatNumber(lastPage)}</span>
+              <button className="button-secondary" disabled={page >= lastPage} onClick={() => setPage(page + 1)} type="button">{t("Next")}</button>
             </div>
           </section>
 
           {isInstitutionAdmin && (
             <details className="student-card import-panel">
-              <summary>Bulk import admissions from CSV</summary>
-              <p>CSV rows are validated independently. Invalid rows are reported without discarding valid admissions.</p>
+              <summary>{t("Bulk import admissions from CSV")}</summary>
+              <p>{t("CSV rows are validated independently. Invalid rows are reported without discarding valid admissions.")}</p>
               <p className="field-hint">
-                Required columns: full_name, gender, date_of_birth, academic_session_id, class_id, roll_number.
-                Use public IDs from the academic setup list for session and class columns.
-              </p>
+                {t("Required columns: full_name, gender, date_of_birth, academic_session_id, class_id, roll_number. Use public IDs from the academic setup list for session and class columns.")}{" "}</p>
               <form className="inline-form" onSubmit={(event) => void importCsv(event)}>
-                <label>CSV file<input accept=".csv,text/csv" name="file" required type="file" /></label>
-                <button disabled={busy} type="submit">{busy ? "Importing…" : "Import CSV"}</button>
+                <label>{t("CSV file")}<input accept=".csv,text/csv" name="file" required type="file" /></label>
+                <button disabled={busy} type="submit">{busy ? t("Importing…") : t("Import CSV")}</button>
               </form>
               {importReport && (
                 <div className="import-report" role="status">
-                  <strong>{importReport.imported} imported, {importReport.errors.length} row(s) need correction.</strong>
+                  <strong>{importReport.imported} {t("imported,")}{" "}{importReport.errors.length} {t("row(s) need correction.")}</strong>
                   {importReport.errors.map((item) => (
-                    <p key={`${item.row}-${item.errors.join("|")}`}>Row {item.row}: {item.errors.join("; ")}</p>
+                    <p key={`${item.row}-${item.errors.join("|")}`}>{t("Row")}{" "}{item.row}: {item.errors.join("; ")}</p>
                   ))}
                 </div>
               )}
@@ -1991,64 +1944,57 @@ export default function StudentManagement() {
 
           {isInstitutionAdmin && (
             <section className="student-card">
-              <h2>New admission</h2>
-              <p>Admissions are created as pending applications and require an authorized approval.</p>
+              <h2>{t("New admission")}</h2>
+              <p>{t("Admissions are created as pending applications and require an authorized approval.")}</p>
               {(academic.sessions.length === 0 || academic.classes.length === 0) && (
-                <p className="student-alert student-alert-warning">Create at least one academic session and class before submitting an admission.</p>
+                <p className="student-alert student-alert-warning">{t("Create at least one academic session and class before submitting an admission.")}</p>
               )}
               <form className="form-grid" onSubmit={(event) => void submitAdmission(event)} noValidate={false}>
-              <label>Student name<input name="full_name" required /></label>
-              <label>Bengali name<input name="full_name_bn" /></label>
-              <label>Student ID (leave blank to generate)<input name="student_number" /></label>
-              <label>Gender
-                <select name="gender" required><option value="">Select</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select>
+              <label>{t("Student name")}<input name="full_name" required /></label>
+              <label>{t("Bengali name")}<input name="full_name_bn" /></label>
+              <label>{t("Student ID (leave blank to generate)")}<input name="student_number" /></label>
+              <label>{t("Gender")}{" "}<select name="gender" required><option value="">{t("Select")}</option><option value="female">{t("Female")}</option><option value="male">{t("Male")}</option><option value="other">{t("Other")}</option></select>
               </label>
-              <label>Date of birth<input max={new Date().toISOString().slice(0, 10)} name="date_of_birth" required type="date" /></label>
-              <label>Birth registration number<input name="birth_registration_number" /></label>
-              <label>Student phone<input name="phone" /></label>
-              <label>Student email<input name="email" type="email" /></label>
-              <label className="field-wide">Address<textarea name="address" rows={2} /></label>
-              <label>Academic session
-                <select name="academic_session_id" required>
-                  <option value="">Select session</option>
-                  {academic.sessions.filter((session) => session.status === "active" || session.status === "planned").map((session) => <option key={session.id} value={session.id}>{session.name} · {session.status}</option>)}
+              <label>{t("Date of birth")}<input max={new Date().toISOString().slice(0, 10)} name="date_of_birth" required type="date" /></label>
+              <label>{t("Birth registration number")}<input name="birth_registration_number" /></label>
+              <label>{t("Student phone")}<input name="phone" /></label>
+              <label>{t("Student email")}<input name="email" type="email" /></label>
+              <label className="field-wide">{t("Address")}<textarea name="address" rows={2} /></label>
+              <label>{t("Academic session")}{" "}<select name="academic_session_id" required>
+                  <option value="">{t("Select session")}</option>
+                  {academic.sessions.filter((session) => session.status === "active" || session.status === "planned").map((session) => <option key={session.id} value={session.id}>{session.name} · {translateMessage(session.status)}</option>)}
                 </select>
               </label>
-              <label>Class
-                <select
+              <label>{t("Class")}{" "}<select
                   name="class_id"
                   onChange={(event) => setAdmissionClassId(event.target.value)}
                   required
                   value={admissionClassId}
                 >
-                  <option value="">Select class</option>
+                  <option value="">{t("Select class")}</option>
                   {academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                 </select>
               </label>
-              <label>Section
-                <select name="section_id"><option value="">No section</option>{admissionSections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}</select>
+              <label>{t("Section")}{" "}<select name="section_id"><option value="">{t("No section")}</option>{admissionSections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}</select>
               </label>
-              <label>Group
-                <select name="group_id"><option value="">No group</option>{academic.groups.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+              <label>{t("Group")}{" "}<select name="group_id"><option value="">{t("No group")}</option>{academic.groups.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
               </label>
-              <label>Shift
-                <select name="shift_id"><option value="">No shift</option>{academic.shifts.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+              <label>{t("Shift")}{" "}<select name="shift_id"><option value="">{t("No shift")}</option>{academic.shifts.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
               </label>
-              <label>Roll number<input name="roll_number" required /></label>
-              <h3 className="field-wide">Guardian / parent</h3>
-              <label>Guardian name<input name="guardian_name" /></label>
-              <label>Relationship<input name="guardian_relationship" placeholder="Mother, father, guardian" /></label>
-              <label>Guardian phone<input name="guardian_phone" /></label>
-              <label>Guardian email<input name="guardian_email" type="email" /></label>
-              <h3 className="field-wide">Photograph and admission document (optional)</h3>
-              <label>Photo<input accept="image/jpeg,image/png,image/webp" name="photo" type="file" /></label>
-              <label>Document type
-                <select name="document_category"><option value="admission_form">Admission form</option><option value="birth_certificate">Birth certificate</option><option value="previous_academic_record">Previous academic record</option><option value="other">Other</option></select>
+              <label>{t("Roll number")}<input name="roll_number" required /></label>
+              <h3 className="field-wide">{t("Guardian / parent")}</h3>
+              <label>{t("Guardian name")}<input name="guardian_name" /></label>
+              <label>{t("Relationship")}<input name="guardian_relationship" placeholder={t("Mother, father, guardian")} /></label>
+              <label>{t("Guardian phone")}<input name="guardian_phone" /></label>
+              <label>{t("Guardian email")}<input name="guardian_email" type="email" /></label>
+              <h3 className="field-wide">{t("Photograph and admission document (optional)")}</h3>
+              <label>{t("Photo")}<input accept="image/jpeg,image/png,image/webp" name="photo" type="file" /></label>
+              <label>{t("Document type")}{" "}<select name="document_category"><option value="admission_form">{t("Admission form")}</option><option value="birth_certificate">{t("Birth certificate")}</option><option value="previous_academic_record">{t("Previous academic record")}</option><option value="other">{t("Other")}</option></select>
               </label>
-              <label className="field-wide">Document (PDF/JPEG/PNG, max 10 MB)<input accept=".pdf,.jpg,.jpeg,.png" name="document" type="file" /></label>
+              <label className="field-wide">{t("Document (PDF/JPEG/PNG, max 10 MB)")}<input accept=".pdf,.jpg,.jpeg,.png" name="document" type="file" /></label>
               <div className="field-wide">
                 <button disabled={busy || academic.sessions.length === 0 || academic.classes.length === 0} type="submit">
-                  {busy ? "Saving…" : "Submit admission"}
+                  {busy ? t("Saving…") : t("Submit admission")}
                 </button>
               </div>
               </form>
@@ -2059,11 +2005,11 @@ export default function StudentManagement() {
             <section className="student-card student-profile">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">Student profile</p>
+                  <p className="eyebrow">{t("Student profile")}</p>
                   <h2>{selectedStudent.full_name} <span className="student-number">· {selectedStudent.student_number}</span></h2>
-                  <span className={`status-pill status-${selectedStudent.status}`}>{selectedStudent.status}</span>
+                  <span className={`status-pill status-${selectedStudent.status}`}>{translateMessage(selectedStudent.status)}</span>
                 </div>
-                <button className="button-secondary" onClick={() => setSelectedStudent(null)} type="button">Close profile</button>
+                <button className="button-secondary" onClick={() => setSelectedStudent(null)} type="button">{t("Close profile")}</button>
               </div>
               {isInstitutionAdmin && selectedStudent.photo_available && institutionId && (
                 <img
@@ -2074,89 +2020,87 @@ export default function StudentManagement() {
               )}
               {isInstitutionAdmin && (
                 <form className="form-grid profile-form" onSubmit={(event) => void submitProfile(event)}>
-                <label>Name<input defaultValue={selectedStudent.full_name} name="full_name" required /></label>
-                <label>Bengali name<input defaultValue={selectedStudent.full_name_bn ?? ""} name="full_name_bn" /></label>
-                <label>Gender
-                  <select defaultValue={selectedStudent.gender} name="gender"><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select>
+                <label>{t("Name")}<input defaultValue={selectedStudent.full_name} name="full_name" required /></label>
+                <label>{t("Bengali name")}<input defaultValue={selectedStudent.full_name_bn ?? ""} name="full_name_bn" /></label>
+                <label>{t("Gender")}{" "}<select defaultValue={selectedStudent.gender} name="gender"><option value="female">{t("Female")}</option><option value="male">{t("Male")}</option><option value="other">{t("Other")}</option></select>
                 </label>
-                <label>Date of birth<input defaultValue={selectedStudent.date_of_birth} name="date_of_birth" required type="date" /></label>
-                <label>Birth registration no.<input defaultValue={selectedStudent.birth_registration_number ?? ""} name="birth_registration_number" /></label>
-                <label>Phone<input defaultValue={selectedStudent.phone ?? ""} name="phone" /></label>
-                <label>Email<input defaultValue={selectedStudent.email ?? ""} name="email" type="email" /></label>
-                <label>Address<textarea defaultValue={selectedStudent.address ?? ""} name="address" rows={2} /></label>
-                  <div className="field-wide"><button disabled={busy} type="submit">Save profile changes</button></div>
+                <label>{t("Date of birth")}<input defaultValue={selectedStudent.date_of_birth} name="date_of_birth" required type="date" /></label>
+                <label>{t("Birth registration no.")}<input defaultValue={selectedStudent.birth_registration_number ?? ""} name="birth_registration_number" /></label>
+                <label>{t("Phone")}<input defaultValue={selectedStudent.phone ?? ""} name="phone" /></label>
+                <label>{t("Email")}<input defaultValue={selectedStudent.email ?? ""} name="email" type="email" /></label>
+                <label>{t("Address")}<textarea defaultValue={selectedStudent.address ?? ""} name="address" rows={2} /></label>
+                  <div className="field-wide"><button disabled={busy} type="submit">{t("Save profile changes")}</button></div>
                 </form>
               )}
-              <h3>Guardians</h3>
-              {selectedStudent.guardians.length === 0 ? <p>No guardian record is attached.</p> : (
-                <ul className="plain-list">{selectedStudent.guardians.map((guardian) => <li key={guardian.id}>{guardian.full_name} ({guardian.relationship}) · {guardian.phone ?? "No phone"}{guardian.is_primary ? " · Primary" : ""}</li>)}</ul>
+              <h3>{t("Guardians")}</h3>
+              {selectedStudent.guardians.length === 0 ? <p>{t("No guardian record is attached.")}</p> : (
+                <ul className="plain-list">{selectedStudent.guardians.map((guardian) => <li key={guardian.id}>{guardian.full_name} ({translateMessage(guardian.relationship)}) · {guardian.phone ?? t("No phone")}{guardian.is_primary ? ` · ${t("Primary")}` : ""}</li>)}</ul>
               )}
-              <h3>Enrollment history</h3>
-              <ul className="plain-list">{(selectedStudent.enrollments ?? []).map((enrollment) => <li key={enrollment.id}>{enrollment.academic_session.name} · {enrollment.class.name}{enrollment.section ? ` / ${enrollment.section.name}` : ""} · Roll {enrollment.roll_number} · {enrollment.status}{enrollment.change_reason ? ` · ${enrollment.change_reason}` : ""}</li>)}</ul>
+              <h3>{t("Enrollment history")}</h3>
+              <ul className="plain-list">{(selectedStudent.enrollments ?? []).map((enrollment) => <li key={enrollment.id}>{enrollment.academic_session.name} · {enrollment.class.name}{enrollment.section ? ` / ${enrollment.section.name}` : ""} {t("· Roll")}{" "}{enrollment.roll_number} · {translateMessage(enrollment.status)}{enrollment.change_reason ? ` · ${enrollment.change_reason}` : ""}</li>)}</ul>
               {isInstitutionAdmin && selectedStudent.status === "pending" && (
                 <div className="student-action-row">
-                  <button disabled={busy} onClick={() => void studentAction("approve")} type="button">Approve admission</button>
+                  <button disabled={busy} onClick={() => void studentAction("approve")} type="button">{t("Approve admission")}</button>
                   <form className="inline-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void studentAction("reject", formString(data, "reason")); }}>
-                    <label>Rejection reason<input name="reason" required /></label>
-                    <button className="button-danger" disabled={busy} type="submit">Reject admission</button>
+                    <label>{t("Rejection reason")}<input name="reason" required /></label>
+                    <button className="button-danger" disabled={busy} type="submit">{t("Reject admission")}</button>
                   </form>
                 </div>
               )}
               {isInstitutionAdmin && selectedStudent.status === "admitted" && (
                 <>
-                  <h3>Transfer to another academic placement</h3>
+                  <h3>{t("Transfer to another academic placement")}</h3>
                   <form className="form-grid" onSubmit={(event) => void submitTransfer(event)}>
-                    <label>Session<select name="academic_session_id" required>{academic.sessions.filter((item) => item.status === "active" || item.status === "planned").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                      <label>Class<select name="class_id" onChange={(event) => setTransferClassId(event.target.value)} required value={transferClassId}><option value="">Select class</option>{academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                      <label>Section<select name="section_id"><option value="">No section</option>{transferSections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}</select></label>
-                    <label>Group<select name="group_id"><option value="">No group</option>{academic.groups.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                    <label>Shift<select name="shift_id"><option value="">No shift</option>{academic.shifts.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                    <label>New roll<input name="roll_number" required /></label>
-                    <label className="field-wide">Reason<input name="reason" required /></label>
-                    <div className="field-wide"><button disabled={busy} type="submit">Record transfer</button></div>
+                    <label>{t("Session")}<select name="academic_session_id" required>{academic.sessions.filter((item) => item.status === "active" || item.status === "planned").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                      <label>{t("Class")}<select name="class_id" onChange={(event) => setTransferClassId(event.target.value)} required value={transferClassId}><option value="">{t("Select class")}</option>{academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                      <label>{t("Section")}<select name="section_id"><option value="">{t("No section")}</option>{transferSections.map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}</select></label>
+                    <label>{t("Group")}<select name="group_id"><option value="">{t("No group")}</option>{academic.groups.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                    <label>{t("Shift")}<select name="shift_id"><option value="">{t("No shift")}</option>{academic.shifts.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                    <label>{t("New roll")}<input name="roll_number" required /></label>
+                    <label className="field-wide">{t("Reason")}<input name="reason" required /></label>
+                    <div className="field-wide"><button disabled={busy} type="submit">{t("Record transfer")}</button></div>
                   </form>
                   <form className="inline-form withdrawal-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void studentAction("withdraw", formString(data, "reason")); }}>
-                    <label>Withdrawal reason<input name="reason" required /></label>
-                    <button className="button-danger" disabled={busy} type="submit">Withdraw student</button>
+                    <label>{t("Withdrawal reason")}<input name="reason" required /></label>
+                    <button className="button-danger" disabled={busy} type="submit">{t("Withdraw student")}</button>
                   </form>
                 </>
               )}
               {isInstitutionAdmin && (
                 <>
-                  <h3>Admission documents</h3>
+                  <h3>{t("Admission documents")}</h3>
                   <ul className="plain-list">
                     {(selectedStudent.documents ?? []).map((document) => (
                       <li key={document.id}>
                         <a href={`/api/ems/students/${encodeURIComponent(selectedStudent.id)}/documents/${encodeURIComponent(document.id)}/download?institution_id=${encodeURIComponent(institutionId)}`}>
                           {document.original_name}
                         </a>
-                        {" · "}{document.category} · {Math.ceil(document.byte_size / 1024)} KB
-                      </li>
+                        {" · "}{document.category} · {Math.ceil(document.byte_size / 1024)} {t("KB")}{" "}</li>
                     ))}
-                    {selectedStudent.documents?.length === 0 && <li>No admission documents uploaded.</li>}
+                    {selectedStudent.documents?.length === 0 && <li>{t("No admission documents uploaded.")}</li>}
                   </ul>
                   <div className="profile-uploads">
                     <form className="inline-form" onSubmit={(event) => void submitProfileUpload(event, "photo")}>
-                      <label>Replace photograph<input accept="image/jpeg,image/png,image/webp" name="photo" required type="file" /></label>
-                      <button disabled={busy} type="submit">Upload photo</button>
+                      <label>{t("Replace photograph")}<input accept="image/jpeg,image/png,image/webp" name="photo" required type="file" /></label>
+                      <button disabled={busy} type="submit">{t("Upload photo")}</button>
                     </form>
                     <form className="inline-form" onSubmit={(event) => void submitProfileUpload(event, "document")}>
-                      <label>Document type<select name="category"><option value="admission_form">Admission form</option><option value="birth_certificate">Birth certificate</option><option value="previous_academic_record">Previous academic record</option><option value="other">Other</option></select></label>
-                      <label>Document<input accept=".pdf,.jpg,.jpeg,.png" name="document" required type="file" /></label>
-                      <button disabled={busy} type="submit">Upload document</button>
+                      <label>{t("Document type")}<select name="category"><option value="admission_form">{t("Admission form")}</option><option value="birth_certificate">{t("Birth certificate")}</option><option value="previous_academic_record">{t("Previous academic record")}</option><option value="other">{t("Other")}</option></select></label>
+                      <label>{t("Document")}<input accept=".pdf,.jpg,.jpeg,.png" name="document" required type="file" /></label>
+                      <button disabled={busy} type="submit">{t("Upload document")}</button>
                     </form>
                   </div>
                 </>
               )}
-              <h3>Status history</h3>
-              <ul className="plain-list">{(selectedStudent.status_history ?? []).map((item, index) => <li key={`${item.to}-${item.changed_at}-${index}`}>{item.from ?? "New"} → {item.to} · {new Date(item.changed_at).toLocaleString()}{item.reason ? ` · ${item.reason}` : ""}</li>)}</ul>
+              <h3>{t("Status history")}</h3>
+              <ul className="plain-list">{(selectedStudent.status_history ?? []).map((item, index) => <li key={`${item.to}-${item.changed_at}-${index}`}>{translateMessage(item.from ?? "New")} → {translateMessage(item.to)} · {formatDate(item.changed_at)}{item.reason ? ` · ${item.reason}` : ""}</li>)}</ul>
             </section>
           )}
 
           {importReport?.errors.length ? (
             <details className="student-card import-panel">
-              <summary>Import row errors</summary>
-              {importReport.errors.map((item) => <p key={item.row}>Row {item.row}: {item.errors.join("; ")}</p>)}
+              <summary>{t("Import row errors")}</summary>
+              {importReport.errors.map((item) => <p key={item.row}>{t("Row")}{" "}{item.row}: {item.errors.join("; ")}</p>)}
             </details>
           ) : null}
         </>

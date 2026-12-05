@@ -1,35 +1,132 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/api_health_client.dart';
 
 typedef HealthCheck = Future<ApiHealthResult> Function();
+typedef LocaleSaver = Future<void> Function(String languageCode);
 
-void main() {
-  runApp(const EmsApp());
+const _localePreferenceKey = 'ems_locale';
+
+const _bengaliCopies = <String, String>{
+  'API readiness could not be determined.': 'API প্রস্তুতি নির্ধারণ করা যায়নি।',
+  'API ready': 'API প্রস্তুত',
+  'API unavailable': 'API অনুপলব্ধ',
+  'Checking API readiness...': 'API প্রস্তুতি পরীক্ষা করা হচ্ছে...',
+  'database': 'ডেটাবেস',
+  'ok': 'চালু',
+  'redis': 'রেডিস',
+  'unavailable': 'অনুপলব্ধ',
+};
+
+String _localized(Locale locale, String english) {
+  return locale.languageCode == 'bn' ? _bengaliCopies[english] ?? english : english;
 }
 
-class EmsApp extends StatelessWidget {
-  const EmsApp({super.key, this.loadHealth});
+Future<String> loadPreferredLocale() async {
+  final preferences = await SharedPreferences.getInstance();
+  return preferences.getString(_localePreferenceKey) == 'bn' ? 'bn' : 'en';
+}
+
+Future<void> savePreferredLocale(String languageCode) async {
+  final preferences = await SharedPreferences.getInstance();
+  await preferences.setString(_localePreferenceKey, languageCode);
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final languageCode = await loadPreferredLocale();
+  runApp(EmsApp(initialLanguageCode: languageCode));
+}
+
+class EmsApp extends StatefulWidget {
+  const EmsApp({
+    super.key,
+    this.loadHealth,
+    this.initialLanguageCode = 'en',
+    this.saveLocale,
+  });
 
   final HealthCheck? loadHealth;
+  final String initialLanguageCode;
+  final LocaleSaver? saveLocale;
+
+  @override
+  State<EmsApp> createState() => _EmsAppState();
+}
+
+class _EmsAppState extends State<EmsApp> {
+  late Locale _locale;
+  String? _localeError;
+
+  @override
+  void initState() {
+    super.initState();
+    _locale = Locale(widget.initialLanguageCode == 'bn' ? 'bn' : 'en');
+  }
+
+  Future<void> _changeLocale(String? languageCode) async {
+    final supportedLanguage = switch (languageCode) {
+      'en' => 'en',
+      'bn' => 'bn',
+      _ => null,
+    };
+    if (supportedLanguage == null) return;
+
+    try {
+      await (widget.saveLocale ?? savePreferredLocale)(supportedLanguage);
+      if (!mounted) return;
+      setState(() {
+        _locale = Locale(supportedLanguage);
+        _localeError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _localeError = 'Language preference could not be saved: $error';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'EMS',
+      title: _localized(_locale, 'Education Management System'),
+      locale: _locale,
+      supportedLocales: const [Locale('en'), Locale('bn')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B52)),
         useMaterial3: true,
       ),
-      home: ReadinessPage(loadHealth: loadHealth ?? ApiHealthClient().check),
+      home: ReadinessPage(
+        loadHealth: widget.loadHealth ?? ApiHealthClient().check,
+        locale: _locale,
+        localeError: _localeError,
+        onLocaleChanged: _changeLocale,
+      ),
     );
   }
 }
 
 class ReadinessPage extends StatefulWidget {
-  const ReadinessPage({super.key, required this.loadHealth});
+  const ReadinessPage({
+    super.key,
+    required this.loadHealth,
+    required this.locale,
+    required this.onLocaleChanged,
+    this.localeError,
+  });
 
   final HealthCheck loadHealth;
+  final Locale locale;
+  final ValueChanged<String?> onLocaleChanged;
+  final String? localeError;
 
   @override
   State<ReadinessPage> createState() => _ReadinessPageState();
@@ -44,64 +141,91 @@ class _ReadinessPageState extends State<ReadinessPage> {
     _health = widget.loadHealth();
   }
 
+  String _text(String english) => _localized(widget.locale, english);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('EMS')),
+      appBar: AppBar(
+        title: Text(_text('EMS')),
+        actions: [
+          DropdownButton<String>(
+            key: const Key('locale-selector'),
+            value: widget.locale.languageCode,
+            onChanged: widget.onLocaleChanged,
+            items: const [
+              DropdownMenuItem(value: 'en', child: Text('English')),
+              DropdownMenuItem(value: 'bn', child: Text('বাংলা')),
+            ],
+          ),
+        ],
+      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: FutureBuilder<ApiHealthResult>(
-              future: _health,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text('Checking API readiness...'),
-                    ],
-                  );
-                }
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.localeError != null)
+                  Text(
+                    widget.localeError!,
+                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                FutureBuilder<ApiHealthResult>(
+                  future: _health,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 16),
+                          Text(_text('Checking API readiness...')),
+                        ],
+                      );
+                    }
 
-                if (!snapshot.hasData) {
-                  return const Text(
-                    'API readiness could not be determined.',
-                    textAlign: TextAlign.center,
-                  );
-                }
+                    if (!snapshot.hasData) {
+                      return Text(
+                        _text('API readiness could not be determined.'),
+                        textAlign: TextAlign.center,
+                      );
+                    }
 
-                final result = snapshot.data!;
-                if (result.error != null) {
-                  return Text(
-                    'API unavailable: ${result.error}',
-                    textAlign: TextAlign.center,
-                  );
-                }
+                    final result = snapshot.data!;
+                    if (result.error != null) {
+                      return Text(
+                        '${_text('API unavailable')}: ${result.error}',
+                        textAlign: TextAlign.center,
+                      );
+                    }
 
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      result.status == 'ok'
-                          ? 'API ready'
-                          : 'API unavailable (HTTP ${result.statusCode})',
-                      style: Theme.of(context).textTheme.titleLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    for (final check in result.checks.entries)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('${check.key}: ${check.value}'),
-                      ),
-                  ],
-                );
-              },
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          result.status == 'ok'
+                              ? _text('API ready')
+                              : '${_text('API unavailable')} (HTTP ${result.statusCode})',
+                          style: Theme.of(context).textTheme.titleLarge,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        for (final check in result.checks.entries)
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              '${_text(check.key)}: ${_text(check.value)}',
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ),

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { useLocale } from "../../lib/i18n";
+import { useLocale, type TranslationKey } from "../../lib/i18n";
 
 interface Membership {
   status: string;
@@ -113,13 +113,13 @@ function today(): string {
   return localDate(new Date());
 }
 
-function statusOptions() {
+function statusOptions(t: (key: TranslationKey) => string) {
   return (
     <>
-      <option value="">Not marked</option>
-      <option value="present">Present</option>
-      <option value="absent">Absent</option>
-      <option value="late">Late</option>
+      <option value="">{t("Not marked")}</option>
+      <option value="present">{t("Present")}</option>
+      <option value="absent">{t("Absent")}</option>
+      <option value="late">{t("Late")}</option>
     </>
   );
 }
@@ -398,22 +398,22 @@ export default function AttendanceManagement() {
   }
 
   if (loading) {
-    return <main className="student-page"><p role="status">Loading EMS account…</p></main>;
+    return <main className="student-page"><p role="status">{t("Loading EMS account…")}</p></main>;
   }
 
   if (!user) {
     return (
       <main className="student-page student-login">
         <header className="student-header">
-          <p className="eyebrow">Education Management System</p>
-          <h1>Attendance management</h1>
-          <p>Sign in with an institution administrator or teacher account.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Attendance management")}</h1>
+          <p>{t("Sign in with an institution administrator or teacher account.")}</p>
         </header>
-        {error && <p className="student-alert student-alert-error" role="alert">{error}</p>}
+        {error && <p className="student-alert student-alert-error" role="alert">{translateMessage(error)}</p>}
         <form className="student-card form-grid" onSubmit={(event) => void handleLogin(event)}>
-          <label>Email address<input autoComplete="username" name="email" required type="email" /></label>
-          <label>Password<input autoComplete="current-password" name="password" required type="password" /></label>
-          <button disabled={busy} type="submit">{busy ? "Signing in…" : "Sign in"}</button>
+          <label>{t("Email address")}<input autoComplete="username" name="email" required type="email" /></label>
+          <label>{t("Password")}<input autoComplete="current-password" name="password" required type="password" /></label>
+          <button disabled={busy} type="submit">{busy ? t("Signing in…") : t("Sign in")}</button>
         </form>
       </main>
     );
@@ -423,29 +423,28 @@ export default function AttendanceManagement() {
     <main className="student-page attendance-page">
       <header className="student-topbar">
         <div>
-          <p className="eyebrow">Education Management System</p>
-          <h1>Attendance management</h1>
-          <p>Mark student and employee attendance; review daily and monthly absences.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Attendance management")}</h1>
+          <p>{t("Mark student and employee attendance; review daily and monthly absences.")}</p>
         </div>
         <div className="student-account">
           <span>{user.name} · {user.email}</span>
-          <button className="button-secondary" disabled={busy} onClick={() => void handleLogout()} type="button">Sign out</button>
+          <button className="button-secondary" disabled={busy} onClick={() => void handleLogout()} type="button">{t("Sign out")}</button>
         </div>
       </header>
-      {error && <p className="student-alert student-alert-error" role="alert">{error}</p>}
-      {notice && <p className="student-alert student-alert-success" role="status">{notice}</p>}
+      {error && <p className="student-alert student-alert-error" role="alert">{translateMessage(error)}</p>}
+      {notice && <p className="student-alert student-alert-success" role="status">{translateMessage(notice)}</p>}
 
       {activeMemberships.length === 0 ? (
         <section className="student-card">
-          <h2>No active institution</h2>
-          <p>Attendance is available after your institution is approved and your membership is active.</p>
+          <h2>{t("No active institution")}</h2>
+          <p>{t("Attendance is available after your institution is approved and your membership is active.")}</p>
         </section>
       ) : (
         <>
           <section className="student-toolbar student-card">
             <label>
-              Institution
-              <select
+              {t("Institution")}{" "}<select
                 onChange={(event) => {
                   setInstitutionId(event.target.value);
                   setStructure({ sessions: [], classes: [] });
@@ -458,52 +457,46 @@ export default function AttendanceManagement() {
                 ))}
               </select>
             </label>
-            <p>Role: <strong>{membership?.roles.join(", ") || "member"}</strong></p>
+            <p>{t("Role:")}{" "}<strong>{membership?.roles.join(", ") || "member"}</strong></p>
           </section>
 
           {!canManage ? (
             <section className="student-card">
-              <h2>Attendance access unavailable</h2>
-              <p>This page provides institution-wide attendance entry and reports for institution administrators and teachers.</p>
+              <h2>{t("Attendance access unavailable")}</h2>
+              <p>{t("This page provides institution-wide attendance entry and reports for institution administrators and teachers.")}</p>
             </section>
           ) : (
             <>
               <section className="student-card attendance-controls">
-                <div className="attendance-scope" role="group" aria-label="Attendance type">
+                <div className="attendance-scope" role="group" aria-label={t("Attendance type")}>
                   <button
                     className={scope === "student" ? "" : "button-secondary"}
                     onClick={() => { setScope("student"); setReport(null); }}
                     type="button"
                   >
-                    Students
-                  </button>
+                    {t("Students")}{" "}</button>
                   <button
                     className={scope === "employee" ? "" : "button-secondary"}
                     onClick={() => { setScope("employee"); setReport(null); }}
                     type="button"
                   >
-                    Teachers and employees
-                  </button>
+                    {t("Teachers and employees")}{" "}</button>
                 </div>
                 <div className="attendance-filter-grid">
-                  <label>Attendance date
-                    <input onChange={(event) => setAttendanceDate(event.target.value)} type="date" value={attendanceDate} />
+                  <label>{t("Attendance date")}{" "}<input onChange={(event) => setAttendanceDate(event.target.value)} type="date" value={attendanceDate} />
                   </label>
                   {scope === "student" && (
                     <>
-                      <label>Academic session
-                        <select onChange={(event) => setSessionId(event.target.value)} value={sessionId}>
+                      <label>{t("Academic session")}{" "}<select onChange={(event) => setSessionId(event.target.value)} value={sessionId}>
                           {structure.sessions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                         </select>
                       </label>
-                      <label>Class
-                        <select onChange={(event) => setClassId(event.target.value)} value={classId}>
+                      <label>{t("Class")}{" "}<select onChange={(event) => setClassId(event.target.value)} value={classId}>
                           {structure.classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                         </select>
                       </label>
-                      <label>Section
-                        <select onChange={(event) => setSectionId(event.target.value)} value={sectionId}>
-                          <option value="">All sections</option>
+                      <label>{t("Section")}{" "}<select onChange={(event) => setSectionId(event.target.value)} value={sectionId}>
+                          <option value="">{t("All sections")}</option>
                           {selectedClass?.sections.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                         </select>
                       </label>
@@ -511,29 +504,29 @@ export default function AttendanceManagement() {
                   )}
                 </div>
                 {scope === "student" && (!structure.sessions.length || !structure.classes.length) && (
-                  <p className="field-hint">Create an academic session and class before marking student attendance.</p>
+                  <p className="field-hint">{t("Create an academic session and class before marking student attendance.")}</p>
                 )}
               </section>
 
               <section className="student-card">
                 <div className="section-heading">
                   <div>
-                    <h2>{scope === "student" ? "Student register" : "Employee register"}</h2>
-                    <p>{scope === "student" ? studentRows.length : employeeRows.length} person(s) · unmarked rows are not submitted.</p>
+                    <h2>{scope === "student" ? t("Student register") : t("Employee register")}</h2>
+                    <p>{scope === "student" ? studentRows.length : employeeRows.length} {t("person(s) · unmarked rows are not submitted.")}</p>
                   </div>
                   <button disabled={busy || rosterLoading} onClick={() => void saveAttendance()} type="button">
-                    {busy ? "Saving…" : "Save attendance"}
+                    {busy ? t("Saving…") : t("Save attendance")}
                   </button>
                 </div>
                 <div className="student-table-wrap">
                   <table className="student-table attendance-table">
                     <thead>
                       <tr>
-                        <th>{scope === "student" ? "Roll" : "Employee ID"}</th>
-                        <th>Name</th>
-                        {scope === "employee" && <th>Designation</th>}
-                        <th>Status</th>
-                        <th>Remarks</th>
+                        <th>{scope === "student" ? t("Roll") : t("Employee ID")}</th>
+                        <th>{t("Name")}</th>
+                        {scope === "employee" && <th>{t("Designation")}</th>}
+                        <th>{t("Status")}</th>
+                        <th>{t("Remarks")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -547,7 +540,7 @@ export default function AttendanceManagement() {
                               onChange={(event) => setStatus(row.student_id, event.target.value as AttendanceStatus | "")}
                               value={row.status ?? ""}
                             >
-                              {statusOptions()}
+                              {statusOptions(t)}
                             </select>
                           </td>
                           <td>
@@ -570,7 +563,7 @@ export default function AttendanceManagement() {
                               onChange={(event) => setStatus(row.employee_id, event.target.value as AttendanceStatus | "")}
                               value={row.status ?? ""}
                             >
-                              {statusOptions()}
+                              {statusOptions(t)}
                             </select>
                           </td>
                           <td>
@@ -583,9 +576,9 @@ export default function AttendanceManagement() {
                           </td>
                         </tr>
                       ))}
-                      {rosterLoading && <tr><td colSpan={scope === "student" ? 4 : 5}>Loading attendance…</td></tr>}
+                      {rosterLoading && <tr><td colSpan={scope === "student" ? 4 : 5}>{t("Loading attendance…")}</td></tr>}
                       {!rosterLoading && (scope === "student" ? studentRows.length === 0 : employeeRows.length === 0) && (
-                        <tr><td colSpan={scope === "student" ? 4 : 5}>No people found for this date and academic selection.</td></tr>
+                        <tr><td colSpan={scope === "student" ? 4 : 5}>{t("No people found for this date and academic selection.")}</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -595,15 +588,15 @@ export default function AttendanceManagement() {
               <section className="student-card">
                 <div className="section-heading">
                   <div>
-                    <h2>Daily and monthly report</h2>
-                    <p>Reports include attendance records and a paginated list of recorded absences.</p>
+                    <h2>{t("Daily and monthly report")}</h2>
+                    <p>{t("Reports include attendance records and a paginated list of recorded absences.")}</p>
                   </div>
-                  <button className="button-secondary" onClick={() => window.print()} type="button">Print report</button>
+                  <button className="button-secondary" onClick={() => window.print()} type="button">{t("Print report")}</button>
                 </div>
                 <div className="attendance-report-controls">
-                  <label>From<input onChange={(event) => setReportFrom(event.target.value)} type="date" value={reportFrom} /></label>
-                  <label>To<input onChange={(event) => setReportTo(event.target.value)} type="date" value={reportTo} /></label>
-                  <button className="button-secondary" onClick={() => { setReportFrom(today()); setReportTo(today()); }} type="button">Today</button>
+                  <label>{t("From")}<input onChange={(event) => setReportFrom(event.target.value)} type="date" value={reportFrom} /></label>
+                  <label>{t("To")}<input onChange={(event) => setReportTo(event.target.value)} type="date" value={reportTo} /></label>
+                  <button className="button-secondary" onClick={() => { setReportFrom(today()); setReportTo(today()); }} type="button">{t("Today")}</button>
                   <button
                     className="button-secondary"
                     onClick={() => {
@@ -613,59 +606,58 @@ export default function AttendanceManagement() {
                     }}
                     type="button"
                   >
-                    This month
-                  </button>
+                    {t("This month")}{" "}</button>
                   <button disabled={busy} onClick={() => void loadReport(1)} type="button">
-                    {busy ? "Loading…" : "Load report"}
+                    {busy ? t("Loading…") : t("Load report")}
                   </button>
                 </div>
                 {report && (
                   <>
                     <div className="student-table-wrap">
                       <table className="student-table">
-                        <thead><tr><th>Date</th><th>Present</th><th>Absent</th><th>Late</th></tr></thead>
+                        <thead><tr><th>{t("Date")}</th><th>{t("Present")}</th><th>{t("Absent")}</th><th>{t("Late")}</th></tr></thead>
                         <tbody>
                           {[...new Set(report.summary.map((item) => item.date))].map((date) => (
                             <tr key={date}>
                               <td>{date}</td>
-                              <td>{report.summary.find((item) => item.date === date && item.status === "present")?.count ?? 0}</td>
-                              <td>{report.summary.find((item) => item.date === date && item.status === "absent")?.count ?? 0}</td>
-                              <td>{report.summary.find((item) => item.date === date && item.status === "late")?.count ?? 0}</td>
+                              <td>{formatNumber(report.summary.find((item) => item.date === date && item.status === "present")?.count ?? 0)}</td>
+                              <td>{formatNumber(report.summary.find((item) => item.date === date && item.status === "absent")?.count ?? 0)}</td>
+                              <td>{formatNumber(report.summary.find((item) => item.date === date && item.status === "late")?.count ?? 0)}</td>
                             </tr>
                           ))}
-                          {report.summary.length === 0 && <tr><td colSpan={4}>No attendance records in this range.</td></tr>}
+                          {report.summary.length === 0 && <tr><td colSpan={4}>{t("No attendance records in this range.")}</td></tr>}
                         </tbody>
                       </table>
                     </div>
-                    <h3>Recorded absences ({report.absent.meta.total})</h3>
+                    <h3>{t("Recorded absences (")}{formatNumber(report.absent.meta.total)})</h3>
                     <div className="student-table-wrap">
                       <table className="student-table">
                         <thead>
                           <tr>
-                            <th>Date</th>
-                            <th>{scope === "student" ? "Student ID" : "Employee ID"}</th>
-                            <th>Name</th>
-                            {scope === "student" && <th>Class / Section / Roll</th>}
+                            <th>{t("Date")}</th>
+                            <th>{scope === "student" ? t("Student ID") : t("Employee ID")}</th>
+                            <th>{t("Name")}</th>
+                            {scope === "student" && <th>{t("Class / Section / Roll")}</th>}
                           </tr>
                         </thead>
                         <tbody>
                           {report.absent.data.map((item, index) => (
                             <tr key={`${String(item.date)}-${String(item.student_id ?? item.employee_id)}-${index}`}>
-                              <td>{item.date}</td>
+                              <td>{formatDate(String(item.date))}</td>
                               <td>{item.student_number ?? item.employee_number}</td>
                               <td>{item.full_name}</td>
                               {scope === "student" && <td>{item.class}{item.section ? ` / ${item.section}` : ""} / {item.roll_number}</td>}
                             </tr>
                           ))}
-                          {report.absent.data.length === 0 && <tr><td colSpan={scope === "student" ? 4 : 3}>No absences recorded.</td></tr>}
+                          {report.absent.data.length === 0 && <tr><td colSpan={scope === "student" ? 4 : 3}>{t("No absences recorded.")}</td></tr>}
                         </tbody>
                       </table>
                     </div>
                     {report.absent.meta.last_page > 1 && (
                       <div className="pagination">
-                        <button className="button-secondary" disabled={reportPage <= 1 || busy} onClick={() => void loadReport(reportPage - 1)} type="button">Previous</button>
-                        <span>Page {reportPage} of {report.absent.meta.last_page}</span>
-                        <button className="button-secondary" disabled={reportPage >= report.absent.meta.last_page || busy} onClick={() => void loadReport(reportPage + 1)} type="button">Next</button>
+                        <button className="button-secondary" disabled={reportPage <= 1 || busy} onClick={() => void loadReport(reportPage - 1)} type="button">{t("Previous")}</button>
+                        <span>{t("Page")}{" "}{formatNumber(reportPage)} {t("of")}{" "}{formatNumber(report.absent.meta.last_page)}</span>
+                        <button className="button-secondary" disabled={reportPage >= report.absent.meta.last_page || busy} onClick={() => void loadReport(reportPage + 1)} type="button">{t("Next")}</button>
                       </div>
                     )}
                   </>

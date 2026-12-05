@@ -290,9 +290,12 @@ Status labels are evidence-based: **Implemented and verified**, **Implemented bu
 
 | Requirement | Status |
 |---|---|
-| Complete Bengali/English interface and language switching | **Not implemented** |
-| Bilingual receipts/reports/notifications and Bengali font rendering | **Not implemented** |
-| BDT and configurable date formats | **Not implemented** |
+| English/Bengali language selection and preference persistence | **Implemented and verified for the readiness page** — the web selector updates the page and persists the `ems_locale` cookie across reloads; Flutter uses a persisted `shared_preferences` value and widget tests cover restore/save and Bengali display. Full authenticated screen acceptance remains unverified. |
+| Bengali/English labels across existing web workspaces | **Implemented but unverified end-to-end** — static interface labels, common operation messages, status values, and action prompts use the shared translation context. Web TypeScript validation passes; visual browser coverage is currently limited to the readiness page and an unauthenticated student sign-in screen. |
+| API request locale and Bengali validation messages | **Implemented and verified** — API middleware accepts only `en`/`bn`, safely falls back to the configured supported locale, restores the prior locale after each request, and returns Bengali validation errors for Bengali requests. The focused feature tests pass; English/default fallback shape is also covered. |
+| Bengali font rendering and locale-aware dates/numbers/BDT | **Implemented but unverified end-to-end** — Noto Sans Bengali is bundled for web; existing workspaces use locale-aware number/date/BDT formatters. Visual font coverage across every screen and document is not verified. |
+| Bilingual receipts, reports, and notifications | **Partially implemented** — existing receipt labels include bilingual content, but Bengali PDF glyph rendering, reports, and notification translation/delivery have not been visually or functionally verified. |
+| Flutter product workflows in Bengali/English | **Not implemented** — only the API-readiness scaffold is localized; student, parent, teacher, and institution workflows do not exist in the mobile client. |
 
 ### 22. Security and backup
 

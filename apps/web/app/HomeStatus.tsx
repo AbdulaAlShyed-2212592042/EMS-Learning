@@ -13,7 +13,7 @@ interface ApiReadiness {
 }
 
 export default function HomeStatus({ readiness }: { readiness: ApiReadiness | null }) {
-  const { t, translateMessage } = useLocale();
+  const { t, translateMessage, formatNumber } = useLocale();
   const ready = readiness?.httpStatus === 200 && readiness.body.status === "ok";
 
   return (
@@ -31,7 +31,7 @@ export default function HomeStatus({ readiness }: { readiness: ApiReadiness | nu
         {readiness ? (
           <>
             <p className="status-line" role="status">
-              API: {translateMessage(readiness.body.status)} (HTTP {readiness.httpStatus})
+              API: {translateMessage(readiness.body.status)} (HTTP {formatNumber(readiness.httpStatus)})
             </p>
             <ul className="checks">
               {Object.entries(readiness.body.checks).map(([name, status]) => (

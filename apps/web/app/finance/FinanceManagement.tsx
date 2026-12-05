@@ -489,7 +489,7 @@ export default function FinanceManagement() {
   }
 
   async function rejectPayment(paymentId: string) {
-    const reason = window.prompt("Why is this payment being rejected?");
+    const reason = window.prompt(t("Why is this payment being rejected?"));
     if (!reason?.trim()) return;
     setBusy(true);
     setError("");
@@ -523,7 +523,7 @@ export default function FinanceManagement() {
   }
 
   async function rejectRefund(refundId: string) {
-    const reason = window.prompt("Why is this refund being rejected?");
+    const reason = window.prompt(t("Why is this refund being rejected?"));
     if (!reason?.trim()) return;
     setBusy(true);
     setError("");
@@ -544,7 +544,7 @@ export default function FinanceManagement() {
 
   async function decideAdjustment(adjustmentId: string, decision: "approve" | "reject") {
     const reason = decision === "reject"
-      ? window.prompt("Why is this invoice adjustment being rejected?")
+      ? window.prompt(t("Why is this invoice adjustment being rejected?"))
       : null;
     if (decision === "reject" && !reason?.trim()) return;
     setBusy(true);
@@ -555,7 +555,7 @@ export default function FinanceManagement() {
         { method: "POST", body: reason ? { reason: reason.trim() } : {} },
         institutionId,
       );
-      setNotice(decision === "approve" ? "Invoice adjustment approved." : "Invoice adjustment rejected.");
+      setNotice(translateMessage(decision === "approve" ? "Invoice adjustment approved." : "Invoice adjustment rejected."));
       await loadData(1);
       if (invoiceDetails) await showInvoice(invoiceDetails.invoice.public_id);
     } catch (requestError) {
@@ -677,7 +677,7 @@ export default function FinanceManagement() {
         { method: "PATCH", body: { is_active: !category.is_active } },
         institutionId,
       );
-      setNotice(category.is_active ? "Fee category deactivated." : "Fee category activated.");
+      setNotice(translateMessage(category.is_active ? "Fee category deactivated." : "Fee category activated."));
       await loadData(1);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Could not update fee category.");
@@ -686,21 +686,21 @@ export default function FinanceManagement() {
     }
   }
 
-  if (loading) return <main className="student-page"><p role="status">Loading EMS account…</p></main>;
+  if (loading) return <main className="student-page"><p role="status">{t("Loading EMS account…")}</p></main>;
 
   if (!user) {
     return (
       <main className="student-page student-login">
         <header className="student-header">
-          <p className="eyebrow">Education Management System</p>
-          <h1>Fees and payments</h1>
-          <p>Sign in with an institution administrator or accountant account.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Fees and payments")}</h1>
+          <p>{t("Sign in with an institution administrator or accountant account.")}</p>
         </header>
-        {error && <p className="student-alert student-alert-error" role="alert">{error}</p>}
+        {error && <p className="student-alert student-alert-error" role="alert">{translateMessage(error)}</p>}
         <form className="student-card form-grid" onSubmit={(event) => void handleLogin(event)}>
-          <label>Email address<input autoComplete="username" name="email" required type="email" /></label>
-          <label>Password<input autoComplete="current-password" name="password" required type="password" /></label>
-          <button disabled={busy} type="submit">{busy ? "Signing in…" : "Sign in"}</button>
+          <label>{t("Email address")}<input autoComplete="username" name="email" required type="email" /></label>
+          <label>{t("Password")}<input autoComplete="current-password" name="password" required type="password" /></label>
+          <button disabled={busy} type="submit">{busy ? t("Signing in…") : t("Sign in")}</button>
         </form>
       </main>
     );
@@ -710,56 +710,55 @@ export default function FinanceManagement() {
     <main className="student-page finance-page">
       <header className="student-topbar">
         <div>
-          <p className="eyebrow">Education Management System</p>
-          <h1>Fees and payments</h1>
-          <p>Manage fee categories, invoices, verified payments, refunds, and receipts.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Fees and payments")}</h1>
+          <p>{t("Manage fee categories, invoices, verified payments, refunds, and receipts.")}</p>
         </div>
         <div className="student-account">
           <span>{user.name} · {user.email}</span>
-          <button className="button-secondary" disabled={busy} onClick={() => void handleLogout()} type="button">Sign out</button>
+          <button className="button-secondary" disabled={busy} onClick={() => void handleLogout()} type="button">{t("Sign out")}</button>
         </div>
       </header>
-      {error && <p className="student-alert student-alert-error" role="alert">{error}</p>}
-      {notice && <p className="student-alert student-alert-success" role="status">{notice}</p>}
+      {error && <p className="student-alert student-alert-error" role="alert">{translateMessage(error)}</p>}
+      {notice && <p className="student-alert student-alert-success" role="status">{translateMessage(notice)}</p>}
 
       {activeMemberships.length === 0 ? (
         <section className="student-card">
-          <h2>No active institution</h2>
-          <p>Finance access is available after institution approval and membership activation.</p>
+          <h2>{t("No active institution")}</h2>
+          <p>{t("Finance access is available after institution approval and membership activation.")}</p>
         </section>
       ) : (
         <>
           <section className="student-toolbar student-card">
             <label>
-              Institution
-              <select onChange={(event) => setInstitutionId(event.target.value)} value={institutionId}>
+              {t("Institution")}{" "}<select onChange={(event) => setInstitutionId(event.target.value)} value={institutionId}>
                 {activeMemberships.map((item) => (
                   <option key={item.institution.id} value={item.institution.id}>{item.institution.name}</option>
                 ))}
               </select>
             </label>
-            <p>Role: <strong>{roles.join(", ") || "member"}</strong></p>
-            <button className="button-secondary" disabled={busy} onClick={() => void loadData(1)} type="button">Refresh</button>
+            <p>{t("Role:")}{" "}<strong>{roles.join(", ") || "member"}</strong></p>
+            <button className="button-secondary" disabled={busy} onClick={() => void loadData(1)} type="button">{t("Refresh")}</button>
           </section>
 
           {!hasLedgerRole ? (
             <section className="student-card">
-              <h2>Institution finance access unavailable</h2>
-              <p>Institution-wide ledger access is limited to authorized administrators and accountants.</p>
+              <h2>{t("Institution finance access unavailable")}</h2>
+              <p>{t("Institution-wide ledger access is limited to authorized administrators and accountants.")}</p>
             </section>
           ) : (
             <>
               {report && (
-                <section aria-label="Finance summary" className="finance-summary">
-                  <article className="student-card"><span>Invoices</span><strong>{report.invoice_count}</strong></article>
-                  <article className="student-card"><span>Billed</span><strong>{formatMoney(report.billed_minor)}</strong></article>
-                  <article className="student-card"><span>Settled</span><strong>{formatMoney(report.settled_minor)}</strong></article>
-                  <article className="student-card"><span>Outstanding</span><strong>{formatMoney(report.outstanding_minor)}</strong></article>
-                  <article className="student-card"><span>Collected today</span><strong>{formatMoney(report.collections.today_minor)}</strong></article>
-                  <article className="student-card"><span>Collected this month</span><strong>{formatMoney(report.collections.month_minor)}</strong></article>
-                  <article className="student-card"><span>Collected this year</span><strong>{formatMoney(report.collections.year_minor)}</strong></article>
-                  <article className="student-card"><span>Overdue</span><strong>{report.overdue}</strong></article>
-                  <article className="student-card"><span>Pending review</span><strong>{report.pending_payments + report.pending_refunds}</strong></article>
+                <section aria-label={t("Finance summary")} className="finance-summary">
+                  <article className="student-card"><span>{t("Invoices")}</span><strong>{report.invoice_count}</strong></article>
+                  <article className="student-card"><span>{t("Billed")}</span><strong>{formatMoney(report.billed_minor)}</strong></article>
+                  <article className="student-card"><span>{t("Settled")}</span><strong>{formatMoney(report.settled_minor)}</strong></article>
+                  <article className="student-card"><span>{t("Outstanding")}</span><strong>{formatMoney(report.outstanding_minor)}</strong></article>
+                  <article className="student-card"><span>{t("Collected today")}</span><strong>{formatMoney(report.collections.today_minor)}</strong></article>
+                  <article className="student-card"><span>{t("Collected this month")}</span><strong>{formatMoney(report.collections.month_minor)}</strong></article>
+                  <article className="student-card"><span>{t("Collected this year")}</span><strong>{formatMoney(report.collections.year_minor)}</strong></article>
+                  <article className="student-card"><span>{t("Overdue")}</span><strong>{report.overdue}</strong></article>
+                  <article className="student-card"><span>{t("Pending review")}</span><strong>{report.pending_payments + report.pending_refunds}</strong></article>
                 </section>
               )}
 
@@ -792,9 +791,8 @@ export default function FinanceManagement() {
                       setEditingCategoryId("");
                     })}
                   >
-                    <h2 className="field-wide">{editingCategory ? "Edit fee category" : "Create fee category"}</h2>
-                    <label>Category name
-                      <input
+                    <h2 className="field-wide">{editingCategory ? t("Edit fee category") : t("Create fee category")}</h2>
+                    <label>{t("Category name")}{" "}<input
                         defaultValue={editingCategory?.name ?? ""}
                         list="fee-category-presets"
                         maxLength={160}
@@ -807,14 +805,12 @@ export default function FinanceManagement() {
                         ))}
                       </datalist>
                     </label>
-                    <label>Billing frequency
-                      <select defaultValue={editingCategory?.frequency ?? "monthly"} name="frequency">
-                        <option value="monthly">Monthly</option>
-                        <option value="one_off">One-off</option>
+                    <label>{t("Billing frequency")}{" "}<select defaultValue={editingCategory?.frequency ?? "monthly"} name="frequency">
+                        <option value="monthly">{t("Monthly")}</option>
+                        <option value="one_off">{t("One-off")}</option>
                       </select>
                     </label>
-                    <label>Amount (BDT)
-                      <input
+                    <label>{t("Amount (BDT)")}{" "}<input
                         defaultValue={editingCategory ? (editingCategory.amount_minor / 100).toFixed(2) : ""}
                         min="0.01"
                         name="amount"
@@ -823,14 +819,11 @@ export default function FinanceManagement() {
                         type="number"
                       />
                     </label>
-                    <label>Due day
-                      <input defaultValue={editingCategory?.due_day ?? 10} max="31" min="1" name="due_day" required type="number" />
+                    <label>{t("Due day")}{" "}<input defaultValue={editingCategory?.due_day ?? 10} max="31" min="1" name="due_day" required type="number" />
                     </label>
-                    <label>Grace period (days)
-                      <input defaultValue={editingCategory?.grace_days ?? 0} max="365" min="0" name="grace_days" required type="number" />
+                    <label>{t("Grace period (days)")}{" "}<input defaultValue={editingCategory?.grace_days ?? 0} max="365" min="0" name="grace_days" required type="number" />
                     </label>
-                    <label>One-time late fee (BDT)
-                      <input
+                    <label>{t("One-time late fee (BDT)")}{" "}<input
                         defaultValue={editingCategory ? (editingCategory.late_fee_minor / 100).toFixed(2) : ""}
                         min="0"
                         name="late_fee"
@@ -838,11 +831,10 @@ export default function FinanceManagement() {
                         type="number"
                       />
                     </label>
-                    <label className="field-wide">Description
-                      <textarea defaultValue={editingCategory?.description ?? ""} maxLength={5000} name="description" rows={2} />
+                    <label className="field-wide">{t("Description")}{" "}<textarea defaultValue={editingCategory?.description ?? ""} maxLength={5000} name="description" rows={2} />
                     </label>
                     <button className="field-wide" disabled={busy} type="submit">
-                      {editingCategory ? "Save category changes" : "Save category"}
+                      {editingCategory ? t("Save category changes") : t("Save category")}
                     </button>
                     {editingCategory && (
                       <button
@@ -850,8 +842,7 @@ export default function FinanceManagement() {
                         onClick={() => setEditingCategoryId("")}
                         type="button"
                       >
-                        Cancel editing
-                      </button>
+                        {t("Cancel editing")}{" "}</button>
                     )}
                   </form>
 
@@ -867,15 +858,12 @@ export default function FinanceManagement() {
                         setNotice(`Accountant access assigned to ${response.data.user.email}.`);
                       })}
                     >
-                      <h2 className="field-wide">Assign a finance approver</h2>
+                      <h2 className="field-wide">{t("Assign a finance approver")}</h2>
                       <p className="field-wide">
-                        Assigns the least-privilege Accountant role to an existing active EMS account.
-                        The new member signs in with their own credentials.
-                      </p>
-                      <label className="field-wide">Existing account email
-                        <input autoComplete="email" name="email" required type="email" />
+                        {t("Assigns the least-privilege Accountant role to an existing active EMS account. The new member signs in with their own credentials.")}{" "}</p>
+                      <label className="field-wide">{t("Existing account email")}{" "}<input autoComplete="email" name="email" required type="email" />
                       </label>
-                      <button className="field-wide" disabled={busy} type="submit">Assign Accountant role</button>
+                      <button className="field-wide" disabled={busy} type="submit">{t("Assign Accountant role")}</button>
                     </form>
                   )}
 
@@ -899,37 +887,33 @@ export default function FinanceManagement() {
                       setNotice("Fee assignment created.");
                     })}
                   >
-                    <h2 className="field-wide">Assign a fee to a student or class</h2>
-                    <label>Fee category
-                      <select name="category_public_id" required>
-                        <option value="">Select category</option>
+                    <h2 className="field-wide">{t("Assign a fee to a student or class")}</h2>
+                    <label>{t("Fee category")}{" "}<select name="category_public_id" required>
+                        <option value="">{t("Select category")}</option>
                         {categories.filter((item) => item.is_active).map((item) => (
                           <option key={item.public_id} value={item.public_id}>{item.name} · {item.frequency}</option>
                         ))}
                       </select>
                     </label>
-                    <label>Academic year
-                      <select name="academic_year_public_id">
-                        <option value="">All matching active years</option>
+                    <label>{t("Academic year")}{" "}<select name="academic_year_public_id">
+                        <option value="">{t("All matching active years")}</option>
                         {academicYears.filter((year) => ["planned", "active"].includes(year.status)).map((year) => (
                           <option key={year.public_id} value={year.public_id}>{year.name}</option>
                         ))}
                       </select>
                     </label>
-                    <label>Assignment target
-                      <select
+                    <label>{t("Assignment target")}{" "}<select
                         name="target_type"
                         onChange={(event) => setAssignmentTarget(event.target.value as "student" | "class")}
                         value={assignmentTarget}
                       >
-                        <option value="student">Student</option>
-                        <option value="class">Class</option>
+                        <option value="student">{t("Student")}</option>
+                        <option value="class">{t("Class")}</option>
                       </select>
                     </label>
                     {assignmentTarget === "student" ? (
-                      <label>Student
-                        <select name="student_public_id" required>
-                          <option value="">Select student</option>
+                      <label>{t("Student")}{" "}<select name="student_public_id" required>
+                          <option value="">{t("Select student")}</option>
                           {students.map((student) => (
                             <option key={student.public_id} value={student.public_id}>
                               {student.student_number} · {student.full_name}
@@ -938,18 +922,16 @@ export default function FinanceManagement() {
                         </select>
                       </label>
                     ) : (
-                      <label>Class
-                        <select name="class_public_id" required>
-                          <option value="">Select class</option>
+                      <label>{t("Class")}{" "}<select name="class_public_id" required>
+                          <option value="">{t("Select class")}</option>
                           {classes.map((item) => <option key={item.public_id} value={item.public_id}>{item.name}</option>)}
                         </select>
                       </label>
                     )}
-                    <label>Starts on<input defaultValue={localToday()} name="starts_on" required type="date" /></label>
-                    <label>Override amount (BDT)<input min="0.01" name="override_amount" step="0.01" type="number" /></label>
+                    <label>{t("Starts on")}<input defaultValue={localToday()} name="starts_on" required type="date" /></label>
+                    <label>{t("Override amount (BDT)")}<input min="0.01" name="override_amount" step="0.01" type="number" /></label>
                     <button className="field-wide" disabled={busy || categories.length === 0 || students.length === 0} type="submit">
-                      Save assignment
-                    </button>
+                      {t("Save assignment")}{" "}</button>
                   </form>
 
                   <form
@@ -976,25 +958,22 @@ export default function FinanceManagement() {
                       setNotice(`Bulk fee assignments created: ${response.data.created}.`);
                     })}
                   >
-                    <h2 className="field-wide">Assign a fee to multiple students</h2>
-                    <label>Fee category
-                      <select name="category_public_id" required>
-                        <option value="">Select category</option>
+                    <h2 className="field-wide">{t("Assign a fee to multiple students")}</h2>
+                    <label>{t("Fee category")}{" "}<select name="category_public_id" required>
+                        <option value="">{t("Select category")}</option>
                         {categories.filter((item) => item.is_active).map((item) => (
                           <option key={item.public_id} value={item.public_id}>{item.name}</option>
                         ))}
                       </select>
                     </label>
-                    <label>Academic year
-                      <select name="academic_year_public_id">
-                        <option value="">All matching active years</option>
+                    <label>{t("Academic year")}{" "}<select name="academic_year_public_id">
+                        <option value="">{t("All matching active years")}</option>
                         {academicYears.filter((year) => ["planned", "active"].includes(year.status)).map((year) => (
                           <option key={year.public_id} value={year.public_id}>{year.name}</option>
                         ))}
                       </select>
                     </label>
-                    <label className="field-wide">Students
-                      <select multiple name="student_public_ids" required size={6}>
+                    <label className="field-wide">{t("Students")}{" "}<select multiple name="student_public_ids" required size={6}>
                         {students.map((student) => (
                           <option key={student.public_id} value={student.public_id}>
                             {student.student_number} · {student.full_name}
@@ -1002,11 +981,10 @@ export default function FinanceManagement() {
                         ))}
                       </select>
                     </label>
-                    <label>Starts on<input defaultValue={localToday()} name="starts_on" required type="date" /></label>
-                    <label>Override amount (BDT)<input min="0.01" name="override_amount" step="0.01" type="number" /></label>
+                    <label>{t("Starts on")}<input defaultValue={localToday()} name="starts_on" required type="date" /></label>
+                    <label>{t("Override amount (BDT)")}<input min="0.01" name="override_amount" step="0.01" type="number" /></label>
                     <button className="field-wide" disabled={busy || students.length === 0} type="submit">
-                      Create assignments atomically
-                    </button>
+                      {t("Create assignments atomically")}{" "}</button>
                   </form>
 
                   <form
@@ -1020,9 +998,9 @@ export default function FinanceManagement() {
                       setNotice(`Invoices created: ${response.data.created}; already issued: ${response.data.existing}.`);
                     })}
                   >
-                    <h2 className="field-wide">Generate monthly invoices</h2>
-                    <label>Billing month<input onChange={(event) => setPeriod(event.target.value)} required type="month" value={period} /></label>
-                    <button disabled={busy} type="submit">Generate invoices</button>
+                    <h2 className="field-wide">{t("Generate monthly invoices")}</h2>
+                    <label>{t("Billing month")}<input onChange={(event) => setPeriod(event.target.value)} required type="month" value={period} /></label>
+                    <button disabled={busy} type="submit">{t("Generate invoices")}</button>
                   </form>
 
                   <form
@@ -1042,15 +1020,14 @@ export default function FinanceManagement() {
                       setNotice("Payment submitted for independent verification.");
                     })}
                   >
-                    <h2 className="field-wide">Record a manual payment</h2>
-                    <label>Student
-                      <select
+                    <h2 className="field-wide">{t("Record a manual payment")}</h2>
+                    <label>{t("Student")}{" "}<select
                         name="student_public_id"
                         onChange={(event) => setPaymentStudentId(event.target.value)}
                         required
                         value={paymentStudentId}
                       >
-                        <option value="">Select student</option>
+                        <option value="">{t("Select student")}</option>
                         {students.map((student) => (
                           <option key={student.public_id} value={student.public_id}>
                             {student.student_number} · {student.full_name}
@@ -1058,9 +1035,8 @@ export default function FinanceManagement() {
                         ))}
                       </select>
                     </label>
-                    <label>Invoice priority
-                      <select name="invoice_public_id">
-                        <option value="">Oldest due balances first</option>
+                    <label>{t("Invoice priority")}{" "}<select name="invoice_public_id">
+                        <option value="">{t("Oldest due balances first")}</option>
                         {(invoices?.data ?? []).filter((item) => (
                           item.status !== "paid"
                           && item.status !== "void"
@@ -1072,13 +1048,12 @@ export default function FinanceManagement() {
                         ))}
                       </select>
                     </label>
-                    <label>Amount (BDT)<input min="0.01" name="amount" required step="0.01" type="number" /></label>
-                    <label>Payment method
-                      <select name="method"><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select>
+                    <label>{t("Amount (BDT)")}<input min="0.01" name="amount" required step="0.01" type="number" /></label>
+                    <label>{t("Payment method")}{" "}<select name="method"><option value="cash">{t("Cash")}</option><option value="bank_transfer">{t("Bank transfer")}</option><option value="other">{t("Other")}</option></select>
                     </label>
-                    <label>Payment date<input defaultValue={localToday()} name="payment_date" required type="date" /></label>
-                    <label>Reference<input maxLength={120} name="reference" /></label>
-                    <button className="field-wide" disabled={busy || students.length === 0} type="submit">Submit for verification</button>
+                    <label>{t("Payment date")}<input defaultValue={localToday()} name="payment_date" required type="date" /></label>
+                    <label>{t("Reference")}<input maxLength={120} name="reference" /></label>
+                    <button className="field-wide" disabled={busy || students.length === 0} type="submit">{t("Submit for verification")}</button>
                   </form>
 
                   <form
@@ -1094,20 +1069,19 @@ export default function FinanceManagement() {
                       setNotice("Refund request submitted for independent approval.");
                     })}
                   >
-                    <h2 className="field-wide">Request a refund</h2>
-                    <label>Verified payment
-                      <select name="payment_public_id" required>
-                        <option value="">Select payment</option>
+                    <h2 className="field-wide">{t("Request a refund")}</h2>
+                    <label>{t("Verified payment")}{" "}<select name="payment_public_id" required>
+                        <option value="">{t("Select payment")}</option>
                         {(payments?.data ?? []).filter((item) => ["verified", "partially_refunded"].includes(item.status)).map((item) => (
                           <option key={item.public_id} value={item.public_id}>
-                            {item.student_number} · {formatMoney(item.amount_minor)} · {item.status}
+                            {item.student_number} · {formatMoney(item.amount_minor)} · {translateMessage(item.status)}
                           </option>
                         ))}
                       </select>
                     </label>
-                    <label>Amount (BDT)<input min="0.01" name="amount" required step="0.01" type="number" /></label>
-                    <label className="field-wide">Reason<textarea maxLength={500} name="reason" required rows={2} /></label>
-                    <button className="field-wide" disabled={busy} type="submit">Submit refund request</button>
+                    <label>{t("Amount (BDT)")}<input min="0.01" name="amount" required step="0.01" type="number" /></label>
+                    <label className="field-wide">{t("Reason")}<textarea maxLength={500} name="reason" required rows={2} /></label>
+                    <button className="field-wide" disabled={busy} type="submit">{t("Submit refund request")}</button>
                   </form>
 
                   <form
@@ -1126,10 +1100,9 @@ export default function FinanceManagement() {
                       setNotice("Invoice adjustment submitted for independent review.");
                     })}
                   >
-                    <h2 className="field-wide">Adjust an invoice</h2>
-                    <label>Invoice
-                      <select name="invoice_public_id" required>
-                        <option value="">Select invoice</option>
+                    <h2 className="field-wide">{t("Adjust an invoice")}</h2>
+                    <label>{t("Invoice")}{" "}<select name="invoice_public_id" required>
+                        <option value="">{t("Select invoice")}</option>
                         {(invoices?.data ?? []).filter((item) => item.status !== "void").map((item) => (
                           <option key={item.public_id} value={item.public_id}>
                             {item.invoice_number} · {item.student_number} · {formatMoney(item.total_minor)}
@@ -1137,29 +1110,28 @@ export default function FinanceManagement() {
                         ))}
                       </select>
                     </label>
-                    <label>Adjustment type
-                      <select name="type">
-                        <option value="discount">Discount</option>
-                        <option value="waiver">Waiver</option>
-                        <option value="late_fee_waiver">Late-fee waiver</option>
-                        <option value="deadline_extension">Extend due date</option>
+                    <label>{t("Adjustment type")}{" "}<select name="type">
+                        <option value="discount">{t("Discount")}</option>
+                        <option value="waiver">{t("Waiver")}</option>
+                        <option value="late_fee_waiver">{t("Late-fee waiver")}</option>
+                        <option value="deadline_extension">{t("Extend due date")}</option>
                       </select>
                     </label>
-                    <label>Amount (BDT)<input min="0.01" name="amount" step="0.01" type="number" /></label>
-                    <label>New due date<input name="new_due_date" type="date" /></label>
-                    <label className="field-wide">Reason<textarea maxLength={500} name="reason" required rows={2} /></label>
-                    <button className="field-wide" disabled={busy || !invoices?.data.length} type="submit">Record adjustment</button>
+                    <label>{t("Amount (BDT)")}<input min="0.01" name="amount" step="0.01" type="number" /></label>
+                    <label>{t("New due date")}<input name="new_due_date" type="date" /></label>
+                    <label className="field-wide">{t("Reason")}<textarea maxLength={500} name="reason" required rows={2} /></label>
+                    <button className="field-wide" disabled={busy || !invoices?.data.length} type="submit">{t("Record adjustment")}</button>
                   </form>
                 </section>
               )}
 
               <section className="student-card">
                 <div className="section-heading">
-                  <div><h2>Fee categories</h2><p>{categories.length} category(s)</p></div>
+                  <div><h2>{t("Fee categories")}</h2><p>{categories.length} {t("category(s)")}</p></div>
                 </div>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Category</th><th>Frequency</th><th>Amount</th><th>Late fee</th><th>Status</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>{t("Category")}</th><th>{t("Frequency")}</th><th>{t("Amount")}</th><th>{t("Late fee")}</th><th>{t("Status")}</th><th>{t("Actions")}</th></tr></thead>
                     <tbody>
                       {categories.map((category) => (
                         <tr key={category.public_id}>
@@ -1167,7 +1139,7 @@ export default function FinanceManagement() {
                           <td>{category.frequency}</td>
                           <td>{formatMoney(category.amount_minor)}</td>
                           <td>{formatMoney(category.late_fee_minor)}</td>
-                          <td>{category.is_active ? "Active" : "Inactive"}</td>
+                          <td>{category.is_active ? t("Active") : t("Inactive")}</td>
                           <td>
                             <button
                               className="button-secondary"
@@ -1175,20 +1147,19 @@ export default function FinanceManagement() {
                               onClick={() => setEditingCategoryId(category.public_id)}
                               type="button"
                             >
-                              Edit
-                            </button>{" "}
+                              {t("Edit")}{" "}</button>{" "}
                             <button
                               className="button-secondary"
                               disabled={busy}
                               onClick={() => void toggleCategory(category)}
                               type="button"
                             >
-                              {category.is_active ? "Deactivate" : "Activate"}
+                              {category.is_active ? t("Deactivate") : t("Activate")}
                             </button>
                           </td>
                         </tr>
                       ))}
-                      {categories.length === 0 && <tr><td colSpan={6}>No fee categories yet.</td></tr>}
+                      {categories.length === 0 && <tr><td colSpan={6}>{t("No fee categories yet.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -1196,19 +1167,19 @@ export default function FinanceManagement() {
 
               <section className="student-card">
                 <div className="section-heading">
-                  <div><h2>Fee assignments</h2><p>{assignments.length} assignment(s)</p></div>
+                  <div><h2>{t("Fee assignments")}</h2><p>{assignments.length} {t("assignment(s)")}</p></div>
                 </div>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Category</th><th>Target</th><th>Frequency</th><th>Amount</th><th>Starts</th><th>Action</th></tr></thead>
+                    <thead><tr><th>{t("Category")}</th><th>{t("Target")}</th><th>{t("Frequency")}</th><th>{t("Amount")}</th><th>{t("Starts")}</th><th>{t("Action")}</th></tr></thead>
                     <tbody>
                       {assignments.map((item) => (
                         <tr key={item.public_id}>
                           <td>{item.category_name}</td>
                           <td>{item.student_name ?? item.class_name ?? "—"}</td>
                           <td>{item.frequency}</td>
-                          <td>{item.amount_minor === null ? "Category amount" : formatMoney(item.amount_minor)}</td>
-                          <td>{item.starts_on}</td>
+                          <td>{item.amount_minor === null ? t("Category amount") : formatMoney(item.amount_minor)}</td>
+                          <td>{formatDate(item.starts_on)}</td>
                           <td>{item.frequency === "one_off" && (
                             <button className="button-secondary" disabled={busy} onClick={() => void requestJson(
                               `finance/assignments/${item.public_id}/issue`,
@@ -1216,11 +1187,11 @@ export default function FinanceManagement() {
                               institutionId,
                             ).then(() => loadData(1)).catch((reason: unknown) => setError(
                               reason instanceof Error ? reason.message : "Could not issue one-off invoice.",
-                            ))} type="button">Issue</button>
+                            ))} type="button">{t("Issue")}</button>
                           )}</td>
                         </tr>
                       ))}
-                      {assignments.length === 0 && <tr><td colSpan={6}>No fee assignments yet.</td></tr>}
+                      {assignments.length === 0 && <tr><td colSpan={6}>{t("No fee assignments yet.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -1228,11 +1199,11 @@ export default function FinanceManagement() {
 
               <section className="student-card">
                 <div className="section-heading">
-                  <div><h2>Invoices</h2><p>{invoices?.total ?? 0} invoice(s)</p></div>
+                  <div><h2>{t("Invoices")}</h2><p>{invoices?.total ?? 0} {t("invoice(s)")}</p></div>
                   <div className="pagination">
-                    <button className="button-secondary" disabled={busy || invoicePage <= 1} onClick={() => void loadData(invoicePage - 1)} type="button">Previous</button>
-                    <span>Page {invoices?.current_page ?? 1} of {invoices?.last_page ?? 1}</span>
-                    <button className="button-secondary" disabled={busy || invoicePage >= (invoices?.last_page ?? 1)} onClick={() => void loadData(invoicePage + 1)} type="button">Next</button>
+                    <button className="button-secondary" disabled={busy || invoicePage <= 1} onClick={() => void loadData(invoicePage - 1)} type="button">{t("Previous")}</button>
+                    <span>{t("Page")}{" "}{formatNumber(invoices?.current_page ?? 1)} {t("of")}{" "}{formatNumber(invoices?.last_page ?? 1)}</span>
+                    <button className="button-secondary" disabled={busy || invoicePage >= (invoices?.last_page ?? 1)} onClick={() => void loadData(invoicePage + 1)} type="button">{t("Next")}</button>
                   </div>
                 </div>
                 <form
@@ -1242,29 +1213,26 @@ export default function FinanceManagement() {
                     setInvoiceFilters(invoiceFilterDraft);
                   }}
                 >
-                  <label>Issued from<input onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, from_date: event.target.value })} type="date" value={invoiceFilterDraft.from_date} /></label>
-                  <label>Issued through<input onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, to_date: event.target.value })} type="date" value={invoiceFilterDraft.to_date} /></label>
-                  <label>Academic year
-                    <select onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, academic_year_public_id: event.target.value })} value={invoiceFilterDraft.academic_year_public_id}>
-                      <option value="">All academic years</option>
+                  <label>{t("Issued from")}<input onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, from_date: event.target.value })} type="date" value={invoiceFilterDraft.from_date} /></label>
+                  <label>{t("Issued through")}<input onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, to_date: event.target.value })} type="date" value={invoiceFilterDraft.to_date} /></label>
+                  <label>{t("Academic year")}{" "}<select onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, academic_year_public_id: event.target.value })} value={invoiceFilterDraft.academic_year_public_id}>
+                      <option value="">{t("All academic years")}</option>
                       {academicYears.map((year) => <option key={year.public_id} value={year.public_id}>{year.name}</option>)}
                     </select>
                   </label>
-                  <label>Class
-                    <select onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, class_public_id: event.target.value })} value={invoiceFilterDraft.class_public_id}>
-                      <option value="">All classes</option>
+                  <label>{t("Class")}{" "}<select onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, class_public_id: event.target.value })} value={invoiceFilterDraft.class_public_id}>
+                      <option value="">{t("All classes")}</option>
                       {classes.map((item) => <option key={item.public_id} value={item.public_id}>{item.name}</option>)}
                     </select>
                   </label>
-                  <label>Invoice status
-                    <select onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, status: event.target.value })} value={invoiceFilterDraft.status}>
-                      <option value="">All statuses</option>
+                  <label>{t("Invoice status")}{" "}<select onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, status: event.target.value })} value={translateMessage(invoiceFilterDraft.status)}>
+                      <option value="">{t("All statuses")}</option>
                       {["open", "partial", "paid", "overdue", "void"].map((status) => <option key={status} value={status}>{status}</option>)}
                     </select>
                   </label>
-                  <label>Billing period<input onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, period: event.target.value })} type="month" value={invoiceFilterDraft.period} /></label>
+                  <label>{t("Billing period")}<input onChange={(event) => setInvoiceFilterDraft({ ...invoiceFilterDraft, period: event.target.value })} type="month" value={invoiceFilterDraft.period} /></label>
                   <div className="field-wide">
-                    <button disabled={busy} type="submit">Apply filters</button>{" "}
+                    <button disabled={busy} type="submit">{t("Apply filters")}</button>{" "}
                     <button
                       className="button-secondary"
                       disabled={busy}
@@ -1274,17 +1242,15 @@ export default function FinanceManagement() {
                       }}
                       type="button"
                     >
-                      Clear filters
-                    </button>{" "}
+                      {t("Clear filters")}{" "}</button>{" "}
                     <button className="button-secondary" disabled={busy} onClick={() => void downloadReport()} type="button">
-                      Export filtered report CSV
-                    </button>
-                    <p>Report totals and CSV use issue date, academic year, and class filters.</p>
+                      {t("Export filtered report CSV")}{" "}</button>
+                    <p>{t("Report totals and CSV use issue date, academic year, and class filters.")}</p>
                   </div>
                 </form>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Invoice</th><th>Student</th><th>Academic context</th><th>Period</th><th>Total</th><th>Settled</th><th>Due</th><th>Status</th><th>Details</th></tr></thead>
+                    <thead><tr><th>{t("Invoice")}</th><th>{t("Student")}</th><th>{t("Academic context")}</th><th>{t("Period")}</th><th>{t("Total")}</th><th>{t("Settled")}</th><th>{t("Due")}</th><th>{t("Status")}</th><th>{t("Details")}</th></tr></thead>
                     <tbody>
                       {(invoices?.data ?? []).map((item) => (
                         <tr key={item.public_id}>
@@ -1294,12 +1260,12 @@ export default function FinanceManagement() {
                           <td>{item.billing_period}</td>
                           <td>{formatMoney(item.total_minor)}</td>
                           <td>{formatMoney(item.settled_minor)}</td>
-                          <td>{item.due_date}</td>
-                          <td>{item.status}</td>
-                          <td><button className="button-secondary" onClick={() => void showInvoice(item.public_id)} type="button">View</button></td>
+                          <td>{formatDate(item.due_date)}</td>
+                          <td>{translateMessage(item.status)}</td>
+                          <td><button className="button-secondary" onClick={() => void showInvoice(item.public_id)} type="button">{t("View")}</button></td>
                         </tr>
                       ))}
-                      {!invoices?.data.length && <tr><td colSpan={9}>No invoices have been issued.</td></tr>}
+                      {!invoices?.data.length && <tr><td colSpan={9}>{t("No invoices have been issued.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -1308,22 +1274,22 @@ export default function FinanceManagement() {
               {invoiceDetails && (
                 <section className="student-card">
                   <div className="section-heading">
-                    <div><h2>Invoice details · {invoiceDetails.invoice.invoice_number}</h2><p>{invoiceDetails.invoice.status}</p></div>
-                    <button className="button-secondary" onClick={() => setInvoiceDetails(null)} type="button">Close</button>
+                    <div><h2>{t("Invoice details ·")}{" "}{invoiceDetails.invoice.invoice_number}</h2><p>{translateMessage(invoiceDetails.invoice.status)}</p></div>
+                    <button className="button-secondary" onClick={() => setInvoiceDetails(null)} type="button">{t("Close")}</button>
                   </div>
-                  <h3>Scholarships</h3>
+                  <h3>{t("Scholarships")}</h3>
                   <ul>{invoiceDetails.scholarships.map((item) => <li key={item.public_id}>{item.name} · {formatMoney(item.amount_minor)}</li>)}</ul>
-                  <h3>Payment allocations and reversals</h3>
+                  <h3>{t("Payment allocations and reversals")}</h3>
                   <ul>{invoiceDetails.allocations.map((item, index) => (
                     <li key={`${item.payment_public_id}-${index}`}>
-                      {item.allocation_type} · {formatMoney(Math.abs(item.amount_minor))} · {item.payment_status} · {item.payment_date}
+                      {translateMessage(item.allocation_type)} · {formatMoney(Math.abs(item.amount_minor))} · {translateMessage(item.payment_status)} · {formatDate(item.payment_date)}
                     </li>
                   ))}</ul>
-                  <h3>Adjustments</h3>
+                  <h3>{t("Adjustments")}</h3>
                   <ul>{invoiceDetails.adjustments.map((item) => (
                     <li key={item.public_id}>
                       {item.adjustment_type} · {item.amount_minor === null ? item.new_due_date : formatMoney(item.amount_minor)}
-                      {" · "}{item.status} · {item.reason}
+                      {" · "}{translateMessage(item.status)} · {item.reason}
                       {item.status === "pending" && canWrite && (
                         <>
                           {" "}<button
@@ -1332,16 +1298,14 @@ export default function FinanceManagement() {
                             onClick={() => void decideAdjustment(item.public_id, "approve")}
                             type="button"
                           >
-                            Approve
-                          </button>{" "}
+                            {t("Approve")}{" "}</button>{" "}
                           <button
                             className="button-secondary"
                             disabled={busy}
                             onClick={() => void decideAdjustment(item.public_id, "reject")}
                             type="button"
                           >
-                            Reject
-                          </button>
+                            {t("Reject")}{" "}</button>
                         </>
                       )}
                     </li>
@@ -1350,78 +1314,78 @@ export default function FinanceManagement() {
               )}
 
               <section className="student-card">
-                <h2>Payments</h2>
+                <h2>{t("Payments")}</h2>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Student</th><th>Amount</th><th>Date</th><th>Method</th><th>Status</th><th>Action</th></tr></thead>
+                    <thead><tr><th>{t("Student")}</th><th>{t("Amount")}</th><th>{t("Date")}</th><th>{t("Method")}</th><th>{t("Status")}</th><th>{t("Action")}</th></tr></thead>
                     <tbody>
                       {(payments?.data ?? []).map((item) => (
                         <tr key={item.public_id}>
                           <td>{item.student_number} · {item.student_name}</td>
                           <td>{formatMoney(item.amount_minor)}</td>
-                          <td>{item.payment_date}</td>
+                          <td>{formatDate(item.payment_date)}</td>
                           <td>{item.method}</td>
-                          <td>{item.status}</td>
+                          <td>{translateMessage(item.status)}</td>
                           <td>{item.status === "pending" && (
                             <>
-                              <button disabled={busy || !canWrite} onClick={() => void verifyPayment(item.public_id)} type="button">Verify</button>{" "}
-                              <button className="button-secondary" disabled={busy || !canWrite} onClick={() => void rejectPayment(item.public_id)} type="button">Reject</button>
+                              <button disabled={busy || !canWrite} onClick={() => void verifyPayment(item.public_id)} type="button">{t("Verify")}</button>{" "}
+                              <button className="button-secondary" disabled={busy || !canWrite} onClick={() => void rejectPayment(item.public_id)} type="button">{t("Reject")}</button>
                             </>
                           )}</td>
                         </tr>
                       ))}
-                      {!payments?.data.length && <tr><td colSpan={6}>No payments recorded.</td></tr>}
+                      {!payments?.data.length && <tr><td colSpan={6}>{t("No payments recorded.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
               </section>
 
               <section className="student-card">
-                <h2>Refund requests</h2>
+                <h2>{t("Refund requests")}</h2>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Student</th><th>Amount</th><th>Reason</th><th>Status</th><th>Action</th></tr></thead>
+                    <thead><tr><th>{t("Student")}</th><th>{t("Amount")}</th><th>{t("Reason")}</th><th>{t("Status")}</th><th>{t("Action")}</th></tr></thead>
                     <tbody>
                       {(refunds?.data ?? []).map((item) => (
                         <tr key={item.public_id}>
                           <td>{item.student_number} · {item.student_name}</td>
                           <td>{formatMoney(item.amount_minor)}</td>
                           <td>{item.reason}</td>
-                          <td>{item.status}</td>
+                          <td>{translateMessage(item.status)}</td>
                           <td>{item.status === "pending" && (
                             <>
-                              <button disabled={busy || !canWrite} onClick={() => void approveRefund(item.public_id)} type="button">Approve</button>{" "}
-                              <button className="button-secondary" disabled={busy || !canWrite} onClick={() => void rejectRefund(item.public_id)} type="button">Reject</button>
+                              <button disabled={busy || !canWrite} onClick={() => void approveRefund(item.public_id)} type="button">{t("Approve")}</button>{" "}
+                              <button className="button-secondary" disabled={busy || !canWrite} onClick={() => void rejectRefund(item.public_id)} type="button">{t("Reject")}</button>
                             </>
                           )}</td>
                         </tr>
                       ))}
-                      {!refunds?.data.length && <tr><td colSpan={5}>No refund requests.</td></tr>}
+                      {!refunds?.data.length && <tr><td colSpan={5}>{t("No refund requests.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
               </section>
 
               <section className="student-card">
-                <h2>Receipts</h2>
+                <h2>{t("Receipts")}</h2>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Receipt</th><th>Student</th><th>Amount</th><th>Issued</th><th>Status</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>{t("Receipt")}</th><th>{t("Student")}</th><th>{t("Amount")}</th><th>{t("Issued")}</th><th>{t("Status")}</th><th>{t("Actions")}</th></tr></thead>
                     <tbody>
                       {(receipts?.data ?? []).map((item) => (
                         <tr key={item.public_id}>
                           <td>{item.receipt_number}</td>
                           <td>{item.student_number} · {item.snapshot.student_name ?? item.student_name}</td>
                           <td>{formatMoney(item.amount_minor)}</td>
-                          <td>{item.issued_at}</td>
-                          <td>{item.status}</td>
+                          <td>{formatDate(item.issued_at)}</td>
+                          <td>{translateMessage(item.status)}</td>
                           <td>
-                            <button className="button-secondary" onClick={() => void showReceipt(item.public_id)} type="button">Details</button>{" "}
-                            <button className="button-secondary" disabled={busy} onClick={() => void downloadReceipt(item.public_id, item.receipt_number)} type="button">Download PDF</button>
+                            <button className="button-secondary" onClick={() => void showReceipt(item.public_id)} type="button">{t("Details")}</button>{" "}
+                            <button className="button-secondary" disabled={busy} onClick={() => void downloadReceipt(item.public_id, item.receipt_number)} type="button">{t("Download PDF")}</button>
                           </td>
                         </tr>
                       ))}
-                      {!receipts?.data.length && <tr><td colSpan={6}>No receipts have been issued.</td></tr>}
+                      {!receipts?.data.length && <tr><td colSpan={6}>{t("No receipts have been issued.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -1430,21 +1394,21 @@ export default function FinanceManagement() {
               {receiptDetails && (
                 <section className="student-card">
                   <div className="section-heading">
-                    <div><h2>Receipt details · {receiptDetails.receipt_number}</h2><p>{receiptDetails.status}</p></div>
-                    <button className="button-secondary" onClick={() => setReceiptDetails(null)} type="button">Close</button>
+                    <div><h2>{t("Receipt details ·")}{" "}{receiptDetails.receipt_number}</h2><p>{translateMessage(receiptDetails.status)}</p></div>
+                    <button className="button-secondary" onClick={() => setReceiptDetails(null)} type="button">{t("Close")}</button>
                   </div>
                   <p>{receiptDetails.snapshot.institution_name}</p>
                   <p>{receiptDetails.snapshot.receipt_title_en} · {receiptDetails.snapshot.receipt_title_bn}</p>
                   <p>{receiptDetails.snapshot.student_number} · {receiptDetails.snapshot.student_name}</p>
-                  <p>{receiptDetails.snapshot.payment_method} · {receiptDetails.snapshot.payment_date} · {formatMoney(receiptDetails.amount_minor)}</p>
-                  <h3>Invoice allocations</h3>
+                  <p>{translateMessage(receiptDetails.snapshot.payment_method ?? "")} · {formatDate(receiptDetails.snapshot.payment_date)} · {formatMoney(receiptDetails.amount_minor)}</p>
+                  <h3>{t("Invoice allocations")}</h3>
                   <ul>{(receiptDetails.snapshot.allocations ?? []).map((item, index) => (
                     <li key={`${item.invoice_number}-${index}`}>
                       {item.invoice_number} · {item.category_name} · {item.academic_year_name ?? "—"}
                       {" · "}{item.class_name ?? "—"} · {formatMoney(item.amount_minor ?? 0)}
                     </li>
                   ))}</ul>
-                  {receiptDetails.cancellation_reason && <p>Cancellation reason: {receiptDetails.cancellation_reason}</p>}
+                  {receiptDetails.cancellation_reason && <p>{t("Cancellation reason:")}{" "}{receiptDetails.cancellation_reason}</p>}
                 </section>
               )}
             </>

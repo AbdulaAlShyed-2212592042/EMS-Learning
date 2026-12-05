@@ -111,8 +111,10 @@ The [ER diagram](DATA_MODEL.md) is a logical overview. Identity, academic, stude
 - Use a responsive shared application shell with navigation and dashboard content determined by role and permissions.
 - Provide separate workflows for Super Admin, Institution Admin, Teacher, Student, Parent/Guardian, and Accountant.
 - Keep emergency information, payment access, receipt history, and essential academic information available when optional digital restrictions apply.
-- Use a consistent translation mechanism; do not hard-code interface copy into business logic.
-- Support Bengali font rendering, language switching, BDT formatting, and configurable date formats in screens, reports, and receipts.
+- Use a shared English/Bengali translation context for existing web workspaces; preserve the browser language preference in a validated cookie and initialize the server-rendered document language from it.
+- Bundle Noto Sans Bengali for web UI text and format dates, numbers, and BDT amounts for the selected locale without changing stored values or API payloads.
+- Forward only supported `en`/`bn` language preferences to the API. Apply locale per request and restore it afterward so long-lived workers cannot leak a prior request's language; unsupported values use the configured supported fallback.
+- Persist the Flutter readiness scaffold's language preference locally. Mobile localization does not imply that business workflows exist.
 - Review keyboard navigation, focus visibility, labels, contrast, and narrow-screen layouts as part of acceptance.
 
 Detailed screen designs, user journeys, and translated terminology require client review before implementation.

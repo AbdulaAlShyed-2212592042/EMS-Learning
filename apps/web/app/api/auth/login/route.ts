@@ -36,9 +36,14 @@ export async function POST(request: NextRequest) {
 
   let upstream: Response;
   try {
+    const locale = request.cookies.get("ems_locale")?.value;
     upstream = await fetch(`${apiBaseUrl()}/auth/login`, {
       method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...(locale === "en" || locale === "bn" ? { "Accept-Language": locale } : {}),
+      },
       body: JSON.stringify(payload),
       cache: "no-store",
     });

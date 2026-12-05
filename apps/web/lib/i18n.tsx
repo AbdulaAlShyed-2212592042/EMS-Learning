@@ -148,6 +148,7 @@ const bengali = {
   "Create at least one academic session and class before submitting an admission.": "ভর্তির আবেদন জমা দেওয়ার আগে অন্তত একটি শিক্ষাবর্ষের সেশন ও শ্রেণি তৈরি করুন।",
   "Credit hours": "ক্রেডিট ঘণ্টা",
   "Current class": "বর্তমান শ্রেণি",
+  "Current": "বর্তমান",
   "Current placement": "বর্তমান অবস্থান",
   "Daily and monthly report": "দৈনিক ও মাসিক প্রতিবেদন",
   "Date": "তারিখ",
@@ -175,6 +176,35 @@ const bengali = {
   "Edit": "সম্পাদনা",
   "Edit qualifications": "যোগ্যতা সম্পাদনা",
   "Education Management System": "শিক্ষা ব্যবস্থাপনা সিস্টেম",
+  "Signing in…": "সাইন ইন করা হচ্ছে…",
+  "Sign in": "সাইন ইন",
+  "Importing…": "আমদানি করা হচ্ছে…",
+  "Import CSV": "CSV আমদানি",
+  "Saving…": "সংরক্ষণ করা হচ্ছে…",
+  "Submit admission": "ভর্তির আবেদন জমা দিন",
+  "Save attendance": "উপস্থিতি সংরক্ষণ",
+  "My employee profile": "আমার কর্মী প্রোফাইল",
+  "Employee profile": "কর্মী প্রোফাইল",
+  "Resignation": "পদত্যাগ",
+  "Termination": "চাকরির অবসান",
+  "Record resignation": "পদত্যাগ নথিভুক্ত করুন",
+  "Terminate employment": "চাকরির অবসান করুন",
+  "Your institution registration is awaiting platform approval.": "আপনার প্রতিষ্ঠানের নিবন্ধন প্ল্যাটফর্মের অনুমোদনের অপেক্ষায়।",
+  "This account has no active institution membership.": "এই অ্যাকাউন্টে সক্রিয় প্রতিষ্ঠান-সদস্যপদ নেই।",
+  "Invoice adjustment approved.": "চালান সমন্বয় অনুমোদিত হয়েছে।",
+  "Invoice adjustment rejected.": "চালান সমন্বয় প্রত্যাখ্যাত হয়েছে।",
+  "Fee category deactivated.": "ফির বিভাগ নিষ্ক্রিয় করা হয়েছে।",
+  "Fee category activated.": "ফির বিভাগ সক্রিয় করা হয়েছে।",
+  "Edit fee category": "ফির বিভাগ সম্পাদনা",
+  "Create fee category": "ফির বিভাগ তৈরি",
+  "Save category changes": "বিভাগের পরিবর্তন সংরক্ষণ",
+  "Save category": "বিভাগ সংরক্ষণ",
+  "Deactivate": "নিষ্ক্রিয় করুন",
+  "Activate": "সক্রিয় করুন",
+  "Selected": "নির্বাচিত",
+  "ok": "চালু",
+  "database": "ডেটাবেস",
+  "redis": "রেডিস",
   "Effective date": "কার্যকর হওয়ার তারিখ",
   "Effective from": "কার্যকর শুরু",
   "Elective": "ঐচ্ছিক",
@@ -567,6 +597,114 @@ const bengali = {
   "· Roll": "· রোল",
   "· from": "· থেকে",
   "· legacy text": "· পুরোনো লেখা",
+  "active": "সক্রিয়",
+  "admitted": "ভর্তি হয়েছে",
+  "approved": "অনুমোদিত",
+  "absent": "অনুপস্থিত",
+  "closed": "বন্ধ",
+  "contract": "চুক্তিভিত্তিক",
+  "female": "নারী",
+  "failed": "অনুত্তীর্ণ",
+  "inactive": "নিষ্ক্রিয়",
+  "late": "দেরি",
+  "male": "পুরুষ",
+  "monthly": "মাসিক",
+  "not_assessed": "মূল্যায়ন করা হয়নি",
+  "one_off": "এককালীন",
+  "annual": "বার্ষিক",
+  "bank_transfer": "ব্যাংক ট্রান্সফার",
+  "cash": "নগদ",
+  "casual": "নৈমিত্তিক",
+  "compulsory": "আবশ্যিক",
+  "elective": "ঐচ্ছিক",
+  "fixed_amount": "নির্দিষ্ট পরিমাণ",
+  "full_time": "পূর্ণকালীন",
+  "maternity": "প্রসূতি",
+  "mobile_money": "মোবাইল ব্যাংকিং",
+  "new": "নতুন",
+  "part_time": "খণ্ডকালীন",
+  "percentage": "শতাংশ",
+  "sick": "অসুস্থতাজনিত",
+  "other": "অন্যান্য",
+  "paid": "পরিশোধিত",
+  "partially_paid": "আংশিক পরিশোধিত",
+  "passed": "উত্তীর্ণ",
+  "pending": "অপেক্ষমাণ",
+  "present": "উপস্থিত",
+  "promoted": "উত্তীর্ণ",
+  "rejected": "প্রত্যাখ্যাত",
+  "repeated": "একই শ্রেণিতে পুনরাবৃত্ত",
+  "staff": "কর্মী",
+  "teacher": "শিক্ষক",
+  "unpaid": "অপরিশোধিত",
+  "withdrawn": "প্রত্যাহৃত",
+  "Academic decision recorded; both enrollment records remain in history.": "শিক্ষাগত সিদ্ধান্ত নথিভুক্ত হয়েছে; উভয় ভর্তির তথ্য ইতিহাসে সংরক্ষিত আছে।",
+  "Academic department saved.": "শিক্ষা বিভাগ সংরক্ষিত হয়েছে।",
+  "Academic record updated.": "শিক্ষাগত নথি হালনাগাদ হয়েছে।",
+  "Academic section saved.": "শ্রেণি-শাখা সংরক্ষিত হয়েছে।",
+  "Academic session updated.": "শিক্ষাবর্ষের সেশন হালনাগাদ হয়েছে।",
+  "Academic structure saved.": "শিক্ষা কাঠামো সংরক্ষিত হয়েছে।",
+  "Academic subject saved.": "শিক্ষা বিষয় সংরক্ষিত হয়েছে।",
+  "Academic transfer recorded; the previous enrollment remains in history.": "শিক্ষাগত স্থানান্তর নথিভুক্ত হয়েছে; আগের ভর্তির তথ্য ইতিহাসে সংরক্ষিত আছে।",
+  "Academic year saved.": "শিক্ষাবর্ষ সংরক্ষিত হয়েছে।",
+  "Bulk promotion only accepts admitted students with an active enrollment.": "একাধিক শিক্ষার্থী উত্তীর্ণ করার ক্ষেত্রে শুধু সক্রিয় ভর্তিসহ ভর্তি হওয়া শিক্ষার্থীদের গ্রহণ করা হয়।",
+  "Class level saved.": "শ্রেণির স্তর সংরক্ষিত হয়েছে।",
+  "Class capacity updated.": "শ্রেণির ধারণক্ষমতা হালনাগাদ হয়েছে।",
+  "Class updated.": "শ্রেণি হালনাগাদ হয়েছে।",
+  "No active enrollment": "সক্রিয় ভর্তি নেই",
+  "Sign-in failed.": "সাইন ইন ব্যর্থ হয়েছে।",
+  "Logout failed.": "সাইন আউট ব্যর্থ হয়েছে।",
+  "Sign out failed.": "সাইন আউট ব্যর্থ হয়েছে।",
+  "Student export failed.": "শিক্ষার্থী রপ্তানি ব্যর্থ হয়েছে।",
+  "New": "নতুন",
+  "No phone": "ফোন নম্বর নেই",
+  "Primary": "প্রধান",
+  "Category amount": "বিভাগের পরিমাণ",
+  "Year not recorded": "বছর নথিভুক্ত নেই",
+  "Requires passed result review": "উত্তীর্ণ ফল যাচাই প্রয়োজন",
+  "Result unavailable": "ফলাফল পাওয়া যায়নি",
+  "No expiry": "মেয়াদ শেষের তারিখ নেই",
+  "Loading…": "লোড হচ্ছে…",
+  "Class teacher assigned.": "শ্রেণিশিক্ষক নিয়োগ করা হয়েছে।",
+  "Department updated.": "বিভাগ হালনাগাদ হয়েছে।",
+  "Employee profile updated.": "কর্মীর প্রোফাইল হালনাগাদ হয়েছে।",
+  "Enter the guardian relationship when adding a guardian.": "অভিভাবক যোগ করার সময় সম্পর্ক উল্লেখ করুন।",
+  "Fee assignment created.": "ফি বরাদ্দ তৈরি হয়েছে।",
+  "Fee category created.": "ফির বিভাগ তৈরি হয়েছে।",
+  "Fee category updated.": "ফির বিভাগ হালনাগাদ হয়েছে।",
+  "For a teaching assignment, select an academic session, class and subject.": "পাঠদানের দায়িত্বের জন্য শিক্ষাবর্ষের সেশন, শ্রেণি ও বিষয় নির্বাচন করুন।",
+  "Leave application submitted.": "ছুটির আবেদন জমা হয়েছে।",
+  "Payment rejected with an audit reason.": "নিরীক্ষা-কারণসহ পরিশোধ প্রত্যাখ্যান করা হয়েছে।",
+  "Payment submitted for independent verification.": "স্বতন্ত্র যাচাইয়ের জন্য পরিশোধ জমা হয়েছে।",
+  "Payment verified and receipt issued.": "পরিশোধ যাচাই হয়েছে এবং রসিদ ইস্যু করা হয়েছে।",
+  "Previous-school record saved.": "আগের শিক্ষাপ্রতিষ্ঠানের তথ্য সংরক্ষিত হয়েছে।",
+  "Provide both marks values and ensure obtained marks do not exceed the total.": "প্রাপ্ত নম্বর ও পূর্ণমান উভয়ই দিন এবং প্রাপ্ত নম্বর যেন পূর্ণমানের বেশি না হয় তা নিশ্চিত করুন।",
+  "Readmission completed; withdrawal and enrollment history remain available.": "পুনঃভর্তি সম্পন্ন হয়েছে; প্রত্যাহার ও ভর্তির ইতিহাস সংরক্ষিত আছে।",
+  "Record the failed subject and assessment before submitting a failed result.": "অনুত্তীর্ণ ফল জমা দেওয়ার আগে অনুত্তীর্ণ বিষয় ও মূল্যায়ন লিখুন।",
+  "Record the decision reason:": "সিদ্ধান্তের কারণ লিখুন:",
+  "Reason for rejection": "প্রত্যাখ্যানের কারণ",
+  "Refund approved and invoice allocations reversed.": "ফেরত অনুমোদিত হয়েছে এবং চালানের বরাদ্দ সমন্বয় করা হয়েছে।",
+  "Refund request rejected with an audit reason.": "নিরীক্ষা-কারণসহ ফেরতের আবেদন প্রত্যাখ্যান করা হয়েছে।",
+  "Refund request submitted for independent approval.": "স্বতন্ত্র অনুমোদনের জন্য ফেরতের আবেদন জমা হয়েছে।",
+  "Select an attendance status for at least one person before saving.": "সংরক্ষণের আগে অন্তত একজনের উপস্থিতির অবস্থা নির্বাচন করুন।",
+  "Scholarship submitted for approval. It has not been applied to fees.": "বৃত্তি অনুমোদনের জন্য জমা হয়েছে। এটি ফি-তে প্রয়োগ করা হয়নি।",
+  "Signed in successfully.": "সফলভাবে সাইন ইন হয়েছে।",
+  "Student profile updated.": "শিক্ষার্থীর প্রোফাইল হালনাগাদ হয়েছে।",
+  "Section capacity updated.": "শাখার ধারণক্ষমতা হালনাগাদ হয়েছে।",
+  "Section updated.": "শাখা হালনাগাদ হয়েছে।",
+  "Subject updated.": "বিষয় হালনাগাদ হয়েছে।",
+  "Subject assigned to the class and academic session.": "শ্রেণি ও শিক্ষাবর্ষের সেশনে বিষয় বরাদ্দ করা হয়েছে।",
+  "Teaching assignments saved.": "পাঠদানের দায়িত্ব সংরক্ষিত হয়েছে।",
+  "Transfer completed; the former enrollment was retained.": "স্থানান্তর সম্পন্ন হয়েছে; আগের ভর্তির তথ্য সংরক্ষিত আছে।",
+  "Why is this payment being rejected?": "কেন এই পরিশোধ প্রত্যাখ্যান করা হচ্ছে?",
+  "Why is this refund being rejected?": "কেন এই ফেরত প্রত্যাখ্যান করা হচ্ছে?",
+  "Why is this invoice adjustment being rejected?": "কেন এই চালান সমন্বয় প্রত্যাখ্যান করা হচ্ছে?",
+  "Withdrawal recorded; historical records were preserved.": "প্রত্যাহার নথিভুক্ত হয়েছে; পূর্ববর্তী তথ্য সংরক্ষিত হয়েছে।",
+  "Choose a CSV file to import.": "আমদানির জন্য একটি CSV ফাইল নির্বাচন করুন।",
+  "Enter a positive starting roll number.": "একটি ধনাত্মক প্রারম্ভিক রোল নম্বর লিখুন।",
+  "Invoice adjustment submitted for independent review.": "স্বতন্ত্র পর্যালোচনার জন্য চালান সমন্বয় জমা হয়েছে।",
+  "Scholarship": "বৃত্তি",
+  "Student import failed.": "শিক্ষার্থী আমদানি ব্যর্থ হয়েছে।",
 } as const;
 
 export type TranslationKey = keyof typeof bengali;
@@ -619,11 +757,119 @@ export function LocaleProvider({
   const translateMessage = useCallback((message: string) => {
     if (locale !== "bn") return message;
     const normalized = normalizeText(message);
-    if (normalized in bengali) return bengali[normalized as TranslationKey];
+    if (Object.prototype.hasOwnProperty.call(bengali, normalized)) {
+      return bengali[normalized as TranslationKey];
+    }
 
     const savedAttendance = /^Saved attendance for (\d+) record\(s\)\.$/.exec(normalized);
     if (savedAttendance) {
       return `${new Intl.NumberFormat("bn-BD").format(Number(savedAttendance[1]))}টি উপস্থিতির তথ্য সংরক্ষিত হয়েছে।`;
+    }
+    const importedStudents = /^(\d+) student admission\(s\) imported\.$/.exec(normalized);
+    if (importedStudents) {
+      return `${new Intl.NumberFormat("bn-BD").format(Number(importedStudents[1]))}টি শিক্ষার্থীর ভর্তি আমদানি হয়েছে।`;
+    }
+    const promotedStudents = /^(\d+) student\(s\) promoted successfully\.$/.exec(normalized);
+    if (promotedStudents) {
+      return `${new Intl.NumberFormat("bn-BD").format(Number(promotedStudents[1]))} জন শিক্ষার্থীকে সফলভাবে উত্তীর্ণ করা হয়েছে।`;
+    }
+    const bulkPromotionConfirmation = /^Promote (\d+) student\(s\) as one all-or-nothing operation\?$/.exec(normalized);
+    if (bulkPromotionConfirmation) {
+      return `একটি সম্পূর্ণ-অথবা-কোনোটিই নয় এমন কার্যক্রমে ${new Intl.NumberFormat("bn-BD").format(Number(bulkPromotionConfirmation[1]))} জন শিক্ষার্থীকে উত্তীর্ণ করবেন?`;
+    }
+    const bulkAssignments = /^Bulk fee assignments created: (\d+)\.$/.exec(normalized);
+    if (bulkAssignments) {
+      return `একাধিক ফি বরাদ্দ তৈরি হয়েছে: ${new Intl.NumberFormat("bn-BD").format(Number(bulkAssignments[1]))}।`;
+    }
+    const generatedInvoices = /^Invoices created: (\d+); already issued: (\d+)\.$/.exec(normalized);
+    if (generatedInvoices) {
+      return `চালান তৈরি হয়েছে: ${new Intl.NumberFormat("bn-BD").format(Number(generatedInvoices[1]))}; আগে ইস্যু হয়েছে: ${new Intl.NumberFormat("bn-BD").format(Number(generatedInvoices[2]))}।`;
+    }
+    const accountantAccess = /^Accountant access assigned to (.+)\.$/.exec(normalized);
+    if (accountantAccess) return `হিসাবরক্ষকের প্রবেশাধিকার ${accountantAccess[1]}-কে দেওয়া হয়েছে।`;
+    const submittedAdmission = /^Admission submitted for (.+) \(([^)]+)\)\.$/.exec(normalized);
+    if (submittedAdmission) return `${submittedAdmission[1]}-এর ভর্তি আবেদন জমা হয়েছে (${submittedAdmission[2]})।`;
+    const savedAdmissionWithUploadError = /^Admission (.+) was saved, but an upload failed: (.+)$/.exec(normalized);
+    if (savedAdmissionWithUploadError) {
+      return `ভর্তি ${savedAdmissionWithUploadError[1]} সংরক্ষিত হয়েছে, তবে একটি ফাইল আপলোড হয়নি: ${savedAdmissionWithUploadError[2]}`;
+    }
+    const registeredEmployee = /^(.+) \(([^)]+)\) registered\.$/.exec(normalized);
+    if (registeredEmployee) return `${registeredEmployee[1]} নিবন্ধিত হয়েছেন (${registeredEmployee[2]})।`;
+    const employeeUploadError = /^Employee (.+) was registered, but a file upload failed: (.+)$/.exec(normalized);
+    if (employeeUploadError) {
+      return `কর্মী ${employeeUploadError[1]} নিবন্ধিত হয়েছেন, তবে একটি ফাইল আপলোড হয়নি: ${employeeUploadError[2]}`;
+    }
+    const leaveDecision = /^Leave application (approved|rejected)\.$/.exec(normalized);
+    if (leaveDecision) {
+      return leaveDecision[1] === "approved" ? "ছুটির আবেদন অনুমোদিত হয়েছে।" : "ছুটির আবেদন প্রত্যাখ্যাত হয়েছে।";
+    }
+    const completedStudentAction = /^Student (.+) completed\.$/.exec(normalized);
+    if (completedStudentAction) {
+      const actions: Record<string, string> = {
+        approve: "ভর্তি অনুমোদন",
+        reject: "ভর্তি প্রত্যাখ্যান",
+        withdraw: "শিক্ষার্থী প্রত্যাহার",
+      };
+      return `শিক্ষার্থীর ${actions[completedStudentAction[1]] ?? completedStudentAction[1]} কার্যক্রম সম্পন্ন হয়েছে।`;
+    }
+    const employeeAction = /^Employee (transfer|resign|terminate) recorded\.$/.exec(normalized);
+    if (employeeAction) {
+      const actions: Record<string, string> = {
+        transfer: "কর্মস্থল পরিবর্তন",
+        resign: "পদত্যাগ",
+        terminate: "চাকরির অবসান",
+      };
+      return `কর্মীর ${actions[employeeAction[1]]} নথিভুক্ত হয়েছে।`;
+    }
+    const employeeActionFailure = /^Employee (transfer|resign|terminate) failed\.$/.exec(normalized);
+    if (employeeActionFailure) {
+      const actions: Record<string, string> = {
+        transfer: "কর্মস্থল পরিবর্তন",
+        resign: "পদত্যাগ",
+        terminate: "চাকরির অবসান",
+      };
+      return `কর্মীর ${actions[employeeActionFailure[1]]} ব্যর্থ হয়েছে।`;
+    }
+    const studentActionFailure = /^Student (approve|reject|withdraw) failed\.$/.exec(normalized);
+    if (studentActionFailure) {
+      const actions: Record<string, string> = {
+        approve: "ভর্তি অনুমোদন",
+        reject: "ভর্তি প্রত্যাখ্যান",
+        withdraw: "শিক্ষার্থী প্রত্যাহার",
+      };
+      return `শিক্ষার্থীর ${actions[studentActionFailure[1]]} ব্যর্থ হয়েছে।`;
+    }
+    const leaveActionFailure = /^Leave (approve|reject) failed\.$/.exec(normalized);
+    if (leaveActionFailure) {
+      return leaveActionFailure[1] === "approve" ? "ছুটির আবেদন অনুমোদন ব্যর্থ হয়েছে।" : "ছুটির আবেদন প্রত্যাখ্যান ব্যর্থ হয়েছে।";
+    }
+    const academicDecisionConfirmation = /^Record (promoted|repeated) for (.+)\?$/.exec(normalized);
+    if (academicDecisionConfirmation) {
+      const decision = academicDecisionConfirmation[1] === "promoted" ? "উত্তীর্ণের সিদ্ধান্ত" : "একই শ্রেণিতে রাখার সিদ্ধান্ত";
+      return `${academicDecisionConfirmation[2]}-এর জন্য ${decision} নথিভুক্ত করবেন?`;
+    }
+    const studentTransferConfirmation = /^Transfer (.+) to the selected class\?$/.exec(normalized);
+    if (studentTransferConfirmation) return `${studentTransferConfirmation[1]}-কে নির্বাচিত শ্রেণিতে স্থানান্তর করবেন?`;
+    const studentWithdrawalConfirmation = /^Withdraw (.+)\? This will close the active enrollment\.$/.exec(normalized);
+    if (studentWithdrawalConfirmation) return `${studentWithdrawalConfirmation[1]}-কে প্রত্যাহার করবেন? এতে সক্রিয় ভর্তি বন্ধ হবে।`;
+    const studentReadmissionConfirmation = /^Readmit (.+)\?$/.exec(normalized);
+    if (studentReadmissionConfirmation) return `${studentReadmissionConfirmation[1]}-কে পুনঃভর্তি করবেন?`;
+    const scholarshipConfirmation = /^(Approve|Reject|অনুমোদন করুন|প্রত্যাখ্যান করুন) (.+)\?$/.exec(normalized);
+    if (scholarshipConfirmation) {
+      const action = ["Approve", "অনুমোদন করুন"].includes(scholarshipConfirmation[1]) ? "অনুমোদন" : "প্রত্যাখ্যান";
+      return `${scholarshipConfirmation[2]} বৃত্তি ${action} করবেন?`;
+    }
+    const scholarshipDecision = /^Scholarship (approved|rejected)\.$/.exec(normalized);
+    if (scholarshipDecision) {
+      return scholarshipDecision[1] === "approved" ? "বৃত্তি অনুমোদিত হয়েছে।" : "বৃত্তি প্রত্যাখ্যাত হয়েছে।";
+    }
+    const fileSelection = /^Choose a (photo|document) file before uploading\.$/.exec(normalized);
+    if (fileSelection) {
+      return `আপলোডের আগে একটি ${fileSelection[1] === "photo" ? "ছবি" : "নথি"} ফাইল নির্বাচন করুন।`;
+    }
+    const uploadedFile = /^(Photograph|Document) uploaded (?:privately|to private storage)\.$/.exec(normalized);
+    if (uploadedFile) {
+      return `${uploadedFile[1] === "Photograph" ? "ছবি" : "নথি"} ব্যক্তিগতভাবে আপলোড হয়েছে।`;
     }
     return message;
   }, [locale]);

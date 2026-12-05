@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\RequirePlatformPermission;
 use App\Http\Middleware\ResolveInstitution;
+use App\Http\Middleware\SetRequestLocale;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prependToGroup('api', SetRequestLocale::class);
         $middleware->alias([
             'tenant' => ResolveInstitution::class,
             'permission' => RequirePermission::class,

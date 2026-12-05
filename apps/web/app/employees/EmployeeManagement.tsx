@@ -203,7 +203,7 @@ function ApiError({ children }: { children: string }) {
 }
 
 export default function EmployeeManagement() {
-  const { t, translateMessage, formatDate } = useLocale();
+  const { t, translateMessage, formatDate, formatNumber } = useLocale();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [institutionId, setInstitutionId] = useState("");
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -672,7 +672,7 @@ export default function EmployeeManagement() {
         institutionId,
       );
       await openEmployee(selectedEmployee.id);
-      setNotice(`${type === "photo" ? "Photograph" : "Document"} uploaded to private storage.`);
+      setNotice(translateMessage(`${type === "photo" ? "Photograph" : "Document"} uploaded to private storage.`));
       form.reset();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Upload failed.");
@@ -722,7 +722,7 @@ export default function EmployeeManagement() {
         { method: "POST", body: decision === "reject" ? { reason } : {} },
         institutionId,
       );
-      setNotice(`Leave application ${decision}d.`);
+      setNotice(`Leave application ${decision === "approve" ? "approved" : "rejected"}.`);
       await loadLeaves();
       if (selectedEmployee) await openEmployee(selectedEmployee.id);
     } catch (requestError) {
@@ -733,22 +733,22 @@ export default function EmployeeManagement() {
   }
 
   if (loading) {
-    return <main className="student-page"><p role="status">Loading EMS account…</p></main>;
+    return <main className="student-page"><p role="status">{t("Loading EMS account…")}</p></main>;
   }
 
   if (!user) {
     return (
       <main className="student-page student-login">
         <header className="student-header">
-          <p className="eyebrow">Education Management System</p>
-          <h1>Teacher and employee management</h1>
-          <p>Sign in with an institution administrator or staff account.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Teacher and employee management")}</h1>
+          <p>{t("Sign in with an institution administrator or staff account.")}</p>
         </header>
-        {error && <ApiError>{error}</ApiError>}
+        {error && <ApiError>{translateMessage(error)}</ApiError>}
         <form className="student-card form-grid" onSubmit={(event) => void handleLogin(event)}>
-          <label>Email address<input autoComplete="username" name="email" required type="email" /></label>
-          <label>Password<input autoComplete="current-password" name="password" required type="password" /></label>
-          <button disabled={busy} type="submit">{busy ? "Signing in…" : "Sign in"}</button>
+          <label>{t("Email address")}<input autoComplete="username" name="email" required type="email" /></label>
+          <label>{t("Password")}<input autoComplete="current-password" name="password" required type="password" /></label>
+          <button disabled={busy} type="submit">{busy ? t("Signing in…") : t("Sign in")}</button>
         </form>
       </main>
     );
@@ -760,29 +760,28 @@ export default function EmployeeManagement() {
     <main className="student-page">
       <header className="student-topbar">
         <div>
-          <p className="eyebrow">Education Management System</p>
-          <h1>Teacher and employee management</h1>
-          <p>Staff records, employment history, teaching assignments and leave workflows.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Teacher and employee management")}</h1>
+          <p>{t("Staff records, employment history, teaching assignments and leave workflows.")}</p>
         </div>
         <div className="student-account">
           <span>{user.name} · {user.email}</span>
-          <button className="button-secondary" disabled={busy} onClick={() => void handleLogout()} type="button">Sign out</button>
+          <button className="button-secondary" disabled={busy} onClick={() => void handleLogout()} type="button">{t("Sign out")}</button>
         </div>
       </header>
-      {error && <ApiError>{error}</ApiError>}
-      {notice && <p className="student-alert student-alert-success" role="status">{notice}</p>}
+      {error && <ApiError>{translateMessage(error)}</ApiError>}
+      {notice && <p className="student-alert student-alert-success" role="status">{translateMessage(notice)}</p>}
 
       {activeMemberships.length === 0 ? (
         <section className="student-card">
-          <h2>No active institution</h2>
-          <p>{pendingMemberships.length ? "Your institution registration is awaiting platform approval." : "This account has no active institution membership."}</p>
-          {pendingMemberships.map((item) => <p key={item.id}>{item.institution.name}: <strong>{item.institution.status}</strong></p>)}
+          <h2>{t("No active institution")}</h2>
+          <p>{pendingMemberships.length ? t("Your institution registration is awaiting platform approval.") : t("This account has no active institution membership.")}</p>
+          {pendingMemberships.map((item) => <p key={item.id}>{item.institution.name}: <strong>{translateMessage(item.institution.status)}</strong></p>)}
         </section>
       ) : (
         <>
           <section className="student-toolbar student-card">
-            <label>Institution
-              <select
+            <label>{t("Institution")}{" "}<select
                 onChange={(event) => {
                   setInstitutionId(event.target.value);
                   setSelectedEmployee(null);
@@ -793,31 +792,29 @@ export default function EmployeeManagement() {
                 {activeMemberships.map((item) => <option key={item.institution.id} value={item.institution.id}>{item.institution.name}</option>)}
               </select>
             </label>
-            <p>Role: <strong>{currentMembership?.roles.join(", ") || "member"}</strong></p>
+            <p>{t("Role:")}{" "}<strong>{currentMembership?.roles.join(", ") || "member"}</strong></p>
           </section>
 
           {isInstitutionAdmin ? (
             <>
               <section className="student-card">
                 <div className="section-heading">
-                  <div><h2>Employee register</h2><p>{total} record(s) · select an employee number for profile and actions.</p></div>
+                  <div><h2>{t("Employee register")}</h2><p>{total} {t("record(s) · select an employee number for profile and actions.")}</p></div>
                 </div>
                 <div className="student-filters">
-                  <label>Search<input onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Name, employee ID, phone or department" value={search} /></label>
-                  <label>Employment status
-                    <select onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} value={statusFilter}>
-                      <option value="">All statuses</option><option value="active">Active</option><option value="resigned">Resigned</option><option value="terminated">Terminated</option>
+                  <label>{t("Search")}<input onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder={t("Name, employee ID, phone or department")} value={search} /></label>
+                  <label>{t("Employment status")}{" "}<select onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} value={statusFilter}>
+                      <option value="">{t("All statuses")}</option><option value="active">{t("Active")}</option><option value="resigned">{t("Resigned")}</option><option value="terminated">{t("Terminated")}</option>
                     </select>
                   </label>
-                  <label>Employee type
-                    <select onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} value={typeFilter}>
-                      <option value="">All types</option><option value="teacher">Teacher</option><option value="staff">Staff</option>
+                  <label>{t("Employee type")}{" "}<select onChange={(event) => { setTypeFilter(event.target.value); setPage(1); }} value={typeFilter}>
+                      <option value="">{t("All types")}</option><option value="teacher">{t("Teacher")}</option><option value="staff">{t("Staff")}</option>
                     </select>
                   </label>
                 </div>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Employee ID</th><th>Name</th><th>Designation / department</th><th>Type</th><th>Status</th></tr></thead>
+                    <thead><tr><th>{t("Employee ID")}</th><th>{t("Name")}</th><th>{t("Designation / department")}</th><th>{t("Type")}</th><th>{t("Status")}</th></tr></thead>
                     <tbody>
                       {employees.map((employee) => (
                         <tr key={employee.id}>
@@ -825,86 +822,85 @@ export default function EmployeeManagement() {
                           <td>{employee.full_name}</td>
                           <td>{employee.designation}{employee.department ? ` · ${employee.department}` : ""}</td>
                           <td>{employee.employee_type}</td>
-                          <td><span className={`status-pill status-${employee.status}`}>{employee.status}</span></td>
+                          <td><span className={`status-pill status-${employee.status}`}>{translateMessage(employee.status)}</span></td>
                         </tr>
                       ))}
-                      {!employees.length && <tr><td colSpan={5}>No employees match these filters.</td></tr>}
+                      {!employees.length && <tr><td colSpan={5}>{t("No employees match these filters.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
                 <div className="pagination">
-                  <button className="button-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)} type="button">Previous</button>
-                  <span>Page {page} of {lastPage}</span>
-                  <button className="button-secondary" disabled={page >= lastPage} onClick={() => setPage(page + 1)} type="button">Next</button>
+                  <button className="button-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)} type="button">{t("Previous")}</button>
+                  <span>{t("Page")}{" "}{formatNumber(page)} {t("of")}{" "}{formatNumber(lastPage)}</span>
+                  <button className="button-secondary" disabled={page >= lastPage} onClick={() => setPage(page + 1)} type="button">{t("Next")}</button>
                 </div>
               </section>
 
               <section className="student-card">
-                <h2>Register employee</h2>
-                <p>Employee numbers are institution-unique. Leave the ID blank to have the API generate one.</p>
+                <h2>{t("Register employee")}</h2>
+                <p>{t("Employee numbers are institution-unique. Leave the ID blank to have the API generate one.")}</p>
                 <form className="form-grid" onSubmit={(event) => void submitEmployee(event)}>
-                  <label>Employee type<select name="employee_type"><option value="teacher">Teacher</option><option value="staff">Other staff</option></select></label>
-                  <label>Employee ID<input name="employee_number" /></label>
-                  <label>Full name<input name="full_name" required /></label>
-                  <label>Bengali name<input name="full_name_bn" /></label>
-                  <label>Gender<select name="gender"><option value="">Not specified</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
-                  <label>Date of birth<input name="date_of_birth" type="date" /></label>
-                  <label>Phone<input name="phone" /></label>
-                  <label>Email<input name="email" type="email" /></label>
-                  <label>Department<input name="department" /></label>
-                  <label>Designation<input name="designation" required /></label>
-                  <label>Employment type<select name="employment_type"><option value="permanent">Permanent</option><option value="contract">Contract</option><option value="part_time">Part time</option><option value="temporary">Temporary</option></select></label>
-                  <label>Joining date<input name="joined_on" required type="date" /></label>
-                  <label className="field-wide">Link to institution account (optional)
-                    <select name="linked_user_public_id"><option value="">No linked account</option>{members.map((member) => <option key={member.user.id} value={member.user.id}>{member.user.name} · {member.user.email}</option>)}</select>
+                  <label>{t("Employee type")}<select name="employee_type"><option value="teacher">{t("Teacher")}</option><option value="staff">{t("Other staff")}</option></select></label>
+                  <label>{t("Employee ID")}<input name="employee_number" /></label>
+                  <label>{t("Full name")}<input name="full_name" required /></label>
+                  <label>{t("Bengali name")}<input name="full_name_bn" /></label>
+                  <label>{t("Gender")}<select name="gender"><option value="">{t("Not specified")}</option><option value="female">{t("Female")}</option><option value="male">{t("Male")}</option><option value="other">{t("Other")}</option></select></label>
+                  <label>{t("Date of birth")}<input name="date_of_birth" type="date" /></label>
+                  <label>{t("Phone")}<input name="phone" /></label>
+                  <label>{t("Email")}<input name="email" type="email" /></label>
+                  <label>{t("Department")}<input name="department" /></label>
+                  <label>{t("Designation")}<input name="designation" required /></label>
+                  <label>{t("Employment type")}<select name="employment_type"><option value="permanent">{t("Permanent")}</option><option value="contract">{t("Contract")}</option><option value="part_time">{t("Part time")}</option><option value="temporary">{t("Temporary")}</option></select></label>
+                  <label>{t("Joining date")}<input name="joined_on" required type="date" /></label>
+                  <label className="field-wide">{t("Link to institution account (optional)")}{" "}<select name="linked_user_public_id"><option value="">{t("No linked account")}</option>{members.map((member) => <option key={member.user.id} value={member.user.id}>{member.user.name} · {member.user.email}</option>)}</select>
                   </label>
-                  <label className="field-wide">Address<textarea name="address" rows={2} /></label>
-                  <h3 className="field-wide">Qualification (optional)</h3>
-                  <label>Qualification<input name="qualification" /></label>
-                  <label>Field of study<input name="field_of_study" /></label>
-                  <label>Qualification institution<input name="qualification_institution" /></label>
-                  <label>Year completed<input max={new Date().getFullYear()} min="1900" name="year_completed" type="number" /></label>
-                  <label>Result<input name="result" /></label>
-                  <h3 className="field-wide">Initial teaching assignment (teachers only, optional)</h3>
-                  <label>Academic session<select name="academic_session_id" onChange={(event) => setRegistrationSessionId(event.target.value)} value={registrationSessionId}><option value="">No assignment</option>{academic.sessions.filter((session) => session.status === "active" || session.status === "planned").map((session) => <option key={session.id} value={session.id}>{session.name}</option>)}</select></label>
-                  <label>Class<select name="class_id" onChange={(event) => { setRegistrationClassId(event.target.value); setRegistrationSectionId(""); }} value={registrationClassId}><option value="">Select class</option>{academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                  <label>Section<select name="section_id" onChange={(event) => setRegistrationSectionId(event.target.value)} value={registrationSectionId}><option value="">No section</option>{(academic.classes.find((item) => item.id === registrationClassId)?.sections ?? []).filter((section) => section.status === "active").map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}</select></label>
-                  <label>Offered subject<select name="subject_public_id"><option value="">Select subject</option>{registrationSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} · {subject.name}</option>)}</select></label>
-                  <h3 className="field-wide">Private files (optional)</h3>
-                  <label>Photograph<input accept="image/jpeg,image/png,image/webp" name="photo" type="file" /></label>
-                  <label>Document category<select name="document_category"><option value="identity">Identity</option><option value="qualification">Qualification</option><option value="contract">Contract</option><option value="other">Other</option></select></label>
-                  <label className="field-wide">Document (PDF/JPEG/PNG, max 10 MB)<input accept=".pdf,.jpg,.jpeg,.png" name="document" type="file" /></label>
-                  <div className="field-wide"><button disabled={busy} type="submit">{busy ? "Saving…" : "Register employee"}</button></div>
+                  <label className="field-wide">{t("Address")}<textarea name="address" rows={2} /></label>
+                  <h3 className="field-wide">{t("Qualification (optional)")}</h3>
+                  <label>{t("Qualification")}<input name="qualification" /></label>
+                  <label>{t("Field of study")}<input name="field_of_study" /></label>
+                  <label>{t("Qualification institution")}<input name="qualification_institution" /></label>
+                  <label>{t("Year completed")}<input max={new Date().getFullYear()} min="1900" name="year_completed" type="number" /></label>
+                  <label>{t("Result")}<input name="result" /></label>
+                  <h3 className="field-wide">{t("Initial teaching assignment (teachers only, optional)")}</h3>
+                  <label>{t("Academic session")}<select name="academic_session_id" onChange={(event) => setRegistrationSessionId(event.target.value)} value={registrationSessionId}><option value="">{t("No assignment")}</option>{academic.sessions.filter((session) => session.status === "active" || session.status === "planned").map((session) => <option key={session.id} value={session.id}>{session.name}</option>)}</select></label>
+                  <label>{t("Class")}<select name="class_id" onChange={(event) => { setRegistrationClassId(event.target.value); setRegistrationSectionId(""); }} value={registrationClassId}><option value="">{t("Select class")}</option>{academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                  <label>{t("Section")}<select name="section_id" onChange={(event) => setRegistrationSectionId(event.target.value)} value={registrationSectionId}><option value="">{t("No section")}</option>{(academic.classes.find((item) => item.id === registrationClassId)?.sections ?? []).filter((section) => section.status === "active").map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}</select></label>
+                  <label>{t("Offered subject")}<select name="subject_public_id"><option value="">{t("Select subject")}</option>{registrationSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} · {subject.name}</option>)}</select></label>
+                  <h3 className="field-wide">{t("Private files (optional)")}</h3>
+                  <label>{t("Photograph")}<input accept="image/jpeg,image/png,image/webp" name="photo" type="file" /></label>
+                  <label>{t("Document category")}<select name="document_category"><option value="identity">{t("Identity")}</option><option value="qualification">{t("Qualification")}</option><option value="contract">{t("Contract")}</option><option value="other">{t("Other")}</option></select></label>
+                  <label className="field-wide">{t("Document (PDF/JPEG/PNG, max 10 MB)")}<input accept=".pdf,.jpg,.jpeg,.png" name="document" type="file" /></label>
+                  <div className="field-wide"><button disabled={busy} type="submit">{busy ? t("Saving…") : t("Register employee")}</button></div>
                 </form>
               </section>
 
               <section className="student-card">
-                <h2>Leave applications</h2>
+                <h2>{t("Leave applications")}</h2>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Reason</th><th>Status / action</th></tr></thead>
+                    <thead><tr><th>{t("Employee")}</th><th>{t("Type")}</th><th>{t("Dates")}</th><th>{t("Reason")}</th><th>{t("Status / action")}</th></tr></thead>
                     <tbody>
                       {leaveApplications.map((leave) => (
                         <tr key={leave.id}>
-                          <td>{leave.employee?.full_name ?? "Employee"}</td>
+                          <td>{leave.employee?.full_name ?? t("Employee")}</td>
                           <td>{leave.leave_type}</td>
-                          <td>{leave.starts_on} – {leave.ends_on}</td>
+                          <td>{formatDate(leave.starts_on)} – {formatDate(leave.ends_on)}</td>
                           <td>{leave.reason}</td>
                           <td>
-                            {leave.status}
+                            {translateMessage(leave.status)}
                             {leave.status === "pending" && (
                               <div className="student-action-row">
-                                <button disabled={busy} onClick={() => void decideLeave(leave.id, "approve")} type="button">Approve</button>
+                                <button disabled={busy} onClick={() => void decideLeave(leave.id, "approve")} type="button">{t("Approve")}</button>
                                 <button className="button-danger" disabled={busy} onClick={() => {
-                                  const reason = window.prompt("Reason for rejection");
+                                  const reason = window.prompt(t("Reason for rejection"));
                                   if (reason?.trim()) void decideLeave(leave.id, "reject", reason.trim());
-                                }} type="button">Reject</button>
+                                }} type="button">{t("Reject")}</button>
                               </div>
                             )}
                           </td>
                         </tr>
                       ))}
-                      {!leaveApplications.length && <tr><td colSpan={5}>No leave applications found.</td></tr>}
+                      {!leaveApplications.length && <tr><td colSpan={5}>{t("No leave applications found.")}</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -912,23 +908,23 @@ export default function EmployeeManagement() {
             </>
           ) : isTeacher ? (
             <section className="student-card">
-              <h2>My employee profile and leave</h2>
-              {selectedEmployee ? <p>{selectedEmployee.full_name} · {selectedEmployee.employee_number} · {selectedEmployee.designation}</p> : <p>Your account is not linked to an employee profile yet.</p>}
-              <button className="button-secondary" onClick={() => void openOwnProfile()} type="button">Refresh my profile</button>
+              <h2>{t("My employee profile and leave")}</h2>
+              {selectedEmployee ? <p>{selectedEmployee.full_name} · {selectedEmployee.employee_number} · {selectedEmployee.designation}</p> : <p>{t("Your account is not linked to an employee profile yet.")}</p>}
+              <button className="button-secondary" onClick={() => void openOwnProfile()} type="button">{t("Refresh my profile")}</button>
             </section>
           ) : (
-            <section className="student-card"><h2>Employee access unavailable</h2><p>Your institution role does not currently have access to employee management.</p></section>
+            <section className="student-card"><h2>{t("Employee access unavailable")}</h2><p>{t("Your institution role does not currently have access to employee management.")}</p></section>
           )}
 
           {selectedEmployee && (
             <section className="student-card student-profile">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">{isTeacher && !isInstitutionAdmin ? "My employee profile" : "Employee profile"}</p>
+                  <p className="eyebrow">{isTeacher && !isInstitutionAdmin ? t("My employee profile") : t("Employee profile")}</p>
                   <h2>{selectedEmployee.full_name} <span className="student-number">· {selectedEmployee.employee_number}</span></h2>
-                  <span className={`status-pill status-${selectedEmployee.status}`}>{selectedEmployee.status}</span>
+                  <span className={`status-pill status-${selectedEmployee.status}`}>{translateMessage(selectedEmployee.status)}</span>
                 </div>
-                {!isTeacher && <button className="button-secondary" onClick={() => setSelectedEmployee(null)} type="button">Close profile</button>}
+                {!isTeacher && <button className="button-secondary" onClick={() => setSelectedEmployee(null)} type="button">{t("Close profile")}</button>}
               </div>
               {selectedEmployee.photo_available && (
                 <img
@@ -939,43 +935,43 @@ export default function EmployeeManagement() {
               )}
               {isInstitutionAdmin && (
                 <form className="form-grid profile-form" key={selectedEmployee.id} onSubmit={(event) => void submitProfile(event)}>
-                  <label>Full name<input defaultValue={selectedEmployee.full_name} name="full_name" required /></label>
-                  <label>Bengali name<input defaultValue={selectedEmployee.full_name_bn ?? ""} name="full_name_bn" /></label>
-                  <label>Gender<select defaultValue={selectedEmployee.gender ?? ""} name="gender"><option value="">Not specified</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
-                  <label>Date of birth<input defaultValue={selectedEmployee.date_of_birth ?? ""} name="date_of_birth" type="date" /></label>
-                  <label>Phone<input defaultValue={selectedEmployee.phone ?? ""} name="phone" /></label>
-                  <label>Email<input defaultValue={selectedEmployee.email ?? ""} name="email" type="email" /></label>
-                  <label>Department<input readOnly value={selectedEmployee.department ?? ""} /></label>
-                  <label>Designation<input readOnly value={selectedEmployee.designation} /></label>
-                  <label>Employment type<input readOnly value={selectedEmployee.employment_type} /></label>
-                  <label className="field-wide">Address<textarea defaultValue={selectedEmployee.address ?? ""} name="address" rows={2} /></label>
-                  <div className="field-wide"><button disabled={busy} type="submit">Save profile changes</button></div>
+                  <label>{t("Full name")}<input defaultValue={selectedEmployee.full_name} name="full_name" required /></label>
+                  <label>{t("Bengali name")}<input defaultValue={selectedEmployee.full_name_bn ?? ""} name="full_name_bn" /></label>
+                  <label>{t("Gender")}<select defaultValue={selectedEmployee.gender ?? ""} name="gender"><option value="">{t("Not specified")}</option><option value="female">{t("Female")}</option><option value="male">{t("Male")}</option><option value="other">{t("Other")}</option></select></label>
+                  <label>{t("Date of birth")}<input defaultValue={selectedEmployee.date_of_birth ?? ""} name="date_of_birth" type="date" /></label>
+                  <label>{t("Phone")}<input defaultValue={selectedEmployee.phone ?? ""} name="phone" /></label>
+                  <label>{t("Email")}<input defaultValue={selectedEmployee.email ?? ""} name="email" type="email" /></label>
+                  <label>{t("Department")}<input readOnly value={selectedEmployee.department ?? ""} /></label>
+                  <label>{t("Designation")}<input readOnly value={selectedEmployee.designation} /></label>
+                  <label>{t("Employment type")}<input readOnly value={selectedEmployee.employment_type} /></label>
+                  <label className="field-wide">{t("Address")}<textarea defaultValue={selectedEmployee.address ?? ""} name="address" rows={2} /></label>
+                  <div className="field-wide"><button disabled={busy} type="submit">{t("Save profile changes")}</button></div>
                 </form>
               )}
-              <h3>Employment history</h3>
-              <ul className="plain-list">{(selectedEmployee.employment_history ?? []).map((entry) => <li key={entry.id}>{entry.starts_on} – {entry.ends_on ?? "Current"} · {entry.designation}{entry.department ? ` · ${entry.department}` : ""} · {entry.employment_type}{entry.reason ? ` · ${entry.reason}` : ""}</li>)}</ul>
-              <h3>Qualifications</h3>
+              <h3>{t("Employment history")}</h3>
+              <ul className="plain-list">{(selectedEmployee.employment_history ?? []).map((entry) => <li key={entry.id}>{formatDate(entry.starts_on)} – {entry.ends_on ? formatDate(entry.ends_on) : t("Current")} · {entry.designation}{entry.department ? ` · ${entry.department}` : ""} · {translateMessage(entry.employment_type)}{entry.reason ? ` · ${entry.reason}` : ""}</li>)}</ul>
+              <h3>{t("Qualifications")}</h3>
               <ul className="plain-list">{(selectedEmployee.qualifications ?? []).map((item) => <li key={item.id}>{item.qualification}{item.field_of_study ? ` · ${item.field_of_study}` : ""}{item.institution_name ? ` · ${item.institution_name}` : ""}{item.year_completed ? ` · ${item.year_completed}` : ""}</li>)}</ul>
               {isInstitutionAdmin && (
                 <div className="qualification-editor">
-                  <h4>Edit qualifications</h4>
+                  <h4>{t("Edit qualifications")}</h4>
                   {qualificationDrafts.map((draft, index) => (
                     <div className="assignment-row" key={`qualification-${index}`}>
-                      <label>Qualification<input value={draft.qualification} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, qualification: event.target.value } : item))} /></label>
-                      <label>Field of study<input value={draft.field_of_study} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, field_of_study: event.target.value } : item))} /></label>
-                      <label>Institution<input value={draft.institution_name} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, institution_name: event.target.value } : item))} /></label>
-                      <label>Year completed<input max={new Date().getFullYear()} min="1900" type="number" value={draft.year_completed} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, year_completed: event.target.value } : item))} /></label>
-                      <label>Result<input value={draft.result} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, result: event.target.value } : item))} /></label>
-                      <button className="button-danger" disabled={busy} onClick={() => setQualificationDrafts((items) => items.filter((_, row) => row !== index))} type="button">Remove</button>
+                      <label>{t("Qualification")}<input value={draft.qualification} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, qualification: event.target.value } : item))} /></label>
+                      <label>{t("Field of study")}<input value={draft.field_of_study} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, field_of_study: event.target.value } : item))} /></label>
+                      <label>{t("Institution")}<input value={draft.institution_name} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, institution_name: event.target.value } : item))} /></label>
+                      <label>{t("Year completed")}<input max={new Date().getFullYear()} min="1900" type="number" value={draft.year_completed} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, year_completed: event.target.value } : item))} /></label>
+                      <label>{t("Result")}<input value={draft.result} onChange={(event) => setQualificationDrafts((items) => items.map((item, row) => row === index ? { ...item, result: event.target.value } : item))} /></label>
+                      <button className="button-danger" disabled={busy} onClick={() => setQualificationDrafts((items) => items.filter((_, row) => row !== index))} type="button">{t("Remove")}</button>
                     </div>
                   ))}
-                  <button className="button-secondary" onClick={() => setQualificationDrafts((items) => [...items, { qualification: "", field_of_study: "", institution_name: "", year_completed: "", result: "" }])} type="button">Add qualification</button>
+                  <button className="button-secondary" onClick={() => setQualificationDrafts((items) => [...items, { qualification: "", field_of_study: "", institution_name: "", year_completed: "", result: "" }])} type="button">{t("Add qualification")}</button>
                 </div>
               )}
 
               {selectedEmployee.employee_type === "teacher" && isInstitutionAdmin && (
                 <>
-                  <h3>Teaching assignments</h3>
+                  <h3>{t("Teaching assignments")}</h3>
                   <form onSubmit={(event) => void submitAssignments(event)}>
                     {assignmentDrafts.map((draft, index) => {
                       const classRecord = academic.classes.find((item) => item.id === draft.classId);
@@ -989,17 +985,17 @@ export default function EmployeeManagement() {
                         subject.status === "active" && offeredSubjectIds.has(subject.id));
                       return (
                         <div className="assignment-row" key={`assignment-${index}`}>
-                          <label>Session<select value={draft.session} onChange={(event) => setAssignmentDrafts((items) => items.map((item, row) => row === index ? { ...item, session: event.target.value, subject: "" } : item))}><option value="">Select session</option>{academic.sessions.filter((item) => item.status === "active" || item.status === "planned").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                          <label>Class<select value={draft.classId} onChange={(event) => setAssignmentDrafts((items) => items.map((item, row) => row === index ? { ...item, classId: event.target.value, section: "", subject: "" } : item))}><option value="">Select class</option>{academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                          <label>Section<select value={draft.section} onChange={(event) => setAssignmentDrafts((items) => items.map((item, row) => row === index ? { ...item, section: event.target.value, subject: "" } : item))}><option value="">No section</option>{classOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                          <label>Offered subject<select value={draft.subject} onChange={(event) => setAssignmentDrafts((items) => items.map((item, row) => row === index ? { ...item, subject: event.target.value } : item))}><option value="">Select subject</option>{draft.subject.startsWith("legacy:") && <option value={draft.subject}>{draft.subject.slice("legacy:".length)} · legacy text</option>}{offeredSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} · {subject.name}</option>)}</select></label>
-                          <button className="button-danger" disabled={busy} onClick={() => setAssignmentDrafts((items) => items.filter((_, row) => row !== index))} type="button">Remove</button>
+                          <label>{t("Session")}<select value={draft.session} onChange={(event) => setAssignmentDrafts((items) => items.map((item, row) => row === index ? { ...item, session: event.target.value, subject: "" } : item))}><option value="">{t("Select session")}</option>{academic.sessions.filter((item) => item.status === "active" || item.status === "planned").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                          <label>{t("Class")}<select value={draft.classId} onChange={(event) => setAssignmentDrafts((items) => items.map((item, row) => row === index ? { ...item, classId: event.target.value, section: "", subject: "" } : item))}><option value="">{t("Select class")}</option>{academic.classes.filter((item) => item.status === "active").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                          <label>{t("Section")}<select value={draft.section} onChange={(event) => setAssignmentDrafts((items) => items.map((item, row) => row === index ? { ...item, section: event.target.value, subject: "" } : item))}><option value="">{t("No section")}</option>{classOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                          <label>{t("Offered subject")}<select value={draft.subject} onChange={(event) => setAssignmentDrafts((items) => items.map((item, row) => row === index ? { ...item, subject: event.target.value } : item))}><option value="">{t("Select subject")}</option>{draft.subject.startsWith("legacy:") && <option value={draft.subject}>{draft.subject.slice("legacy:".length)} {t("· legacy text")}</option>}{offeredSubjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} · {subject.name}</option>)}</select></label>
+                          <button className="button-danger" disabled={busy} onClick={() => setAssignmentDrafts((items) => items.filter((_, row) => row !== index))} type="button">{t("Remove")}</button>
                         </div>
                       );
                     })}
                     <div className="student-action-row">
-                      <button className="button-secondary" onClick={() => setAssignmentDrafts((items) => [...items, { session: "", classId: "", section: "", subject: "" }])} type="button">Add assignment</button>
-                      <button disabled={busy} type="submit">Save teaching assignments</button>
+                      <button className="button-secondary" onClick={() => setAssignmentDrafts((items) => [...items, { session: "", classId: "", section: "", subject: "" }])} type="button">{t("Add assignment")}</button>
+                      <button disabled={busy} type="submit">{t("Save teaching assignments")}</button>
                     </div>
                   </form>
                 </>
@@ -1007,20 +1003,20 @@ export default function EmployeeManagement() {
 
               {selectedEmployee.status === "active" && isInstitutionAdmin && (
                 <>
-                  <h3>Employment lifecycle</h3>
+                  <h3>{t("Employment lifecycle")}</h3>
                   <form className="form-grid" onSubmit={(event) => void employeeAction("transfer", event)}>
-                    <label>New department<input name="department" /></label>
-                    <label>New designation<input name="designation" /></label>
-                    <label>Employment type<select name="employment_type"><option value="">Keep current</option><option value="permanent">Permanent</option><option value="contract">Contract</option><option value="part_time">Part time</option><option value="temporary">Temporary</option></select></label>
-                    <label>Effective date<input defaultValue={new Date().toISOString().slice(0, 10)} name="effective_on" required type="date" /></label>
-                    <label className="field-wide">Transfer reason<input name="reason" required /></label>
-                    <div className="field-wide"><button disabled={busy} type="submit">Record transfer</button></div>
+                    <label>{t("New department")}<input name="department" /></label>
+                    <label>{t("New designation")}<input name="designation" /></label>
+                    <label>{t("Employment type")}<select name="employment_type"><option value="">{t("Keep current")}</option><option value="permanent">{t("Permanent")}</option><option value="contract">{t("Contract")}</option><option value="part_time">{t("Part time")}</option><option value="temporary">{t("Temporary")}</option></select></label>
+                    <label>{t("Effective date")}<input defaultValue={new Date().toISOString().slice(0, 10)} name="effective_on" required type="date" /></label>
+                    <label className="field-wide">{t("Transfer reason")}<input name="reason" required /></label>
+                    <div className="field-wide"><button disabled={busy} type="submit">{t("Record transfer")}</button></div>
                   </form>
                   {(["resign", "terminate"] as const).map((action) => (
                     <form className="inline-form" key={action} onSubmit={(event) => void employeeAction(action, event)}>
-                      <label>{action === "resign" ? "Resignation" : "Termination"} effective date<input defaultValue={new Date().toISOString().slice(0, 10)} name="effective_on" required type="date" /></label>
-                      <label>Reason<input name="reason" required /></label>
-                      <button className="button-danger" disabled={busy} type="submit">{action === "resign" ? "Record resignation" : "Terminate employment"}</button>
+                      <label>{action === "resign" ? t("Resignation") : t("Termination")} {t("effective date")}<input defaultValue={new Date().toISOString().slice(0, 10)} name="effective_on" required type="date" /></label>
+                      <label>{t("Reason")}<input name="reason" required /></label>
+                      <button className="button-danger" disabled={busy} type="submit">{action === "resign" ? t("Record resignation") : t("Terminate employment")}</button>
                     </form>
                   ))}
                 </>
@@ -1028,19 +1024,19 @@ export default function EmployeeManagement() {
 
               {isInstitutionAdmin && (
                 <>
-                  <h3>Private employee documents</h3>
+                  <h3>{t("Private employee documents")}</h3>
                   <ul className="plain-list">{(selectedEmployee.documents ?? []).map((document) => (
-                    <li key={document.id}><a href={`/api/ems/employees/${encodeURIComponent(selectedEmployee.id)}/documents/${encodeURIComponent(document.id)}/download?institution_id=${encodeURIComponent(institutionId)}`}>{document.original_name}</a> · {document.category} · {Math.ceil(document.byte_size / 1024)} KB</li>
-                  ))}{!selectedEmployee.documents?.length && <li>No employee documents uploaded.</li>}</ul>
+                    <li key={document.id}><a href={`/api/ems/employees/${encodeURIComponent(selectedEmployee.id)}/documents/${encodeURIComponent(document.id)}/download?institution_id=${encodeURIComponent(institutionId)}`}>{document.original_name}</a> · {document.category} · {Math.ceil(document.byte_size / 1024)} {t("KB")}</li>
+                  ))}{!selectedEmployee.documents?.length && <li>{t("No employee documents uploaded.")}</li>}</ul>
                   <div className="profile-uploads">
                     <form className="inline-form" onSubmit={(event) => void uploadFile(event, "photo")}>
-                      <label>Replace photograph<input accept="image/jpeg,image/png,image/webp" name="photo" required type="file" /></label>
-                      <button disabled={busy} type="submit">Upload photo</button>
+                      <label>{t("Replace photograph")}<input accept="image/jpeg,image/png,image/webp" name="photo" required type="file" /></label>
+                      <button disabled={busy} type="submit">{t("Upload photo")}</button>
                     </form>
                     <form className="inline-form" onSubmit={(event) => void uploadFile(event, "document")}>
-                      <label>Document category<select name="category"><option value="identity">Identity</option><option value="qualification">Qualification</option><option value="contract">Contract</option><option value="other">Other</option></select></label>
-                      <label>Document<input accept=".pdf,.jpg,.jpeg,.png" name="document" required type="file" /></label>
-                      <button disabled={busy} type="submit">Upload document</button>
+                      <label>{t("Document category")}<select name="category"><option value="identity">{t("Identity")}</option><option value="qualification">{t("Qualification")}</option><option value="contract">{t("Contract")}</option><option value="other">{t("Other")}</option></select></label>
+                      <label>{t("Document")}<input accept=".pdf,.jpg,.jpeg,.png" name="document" required type="file" /></label>
+                      <button disabled={busy} type="submit">{t("Upload document")}</button>
                     </form>
                   </div>
                 </>
@@ -1048,16 +1044,16 @@ export default function EmployeeManagement() {
 
               {selectedEmployee.status === "active" && (isInstitutionAdmin || isTeacher) && (
                 <>
-                  <h3>Apply for leave</h3>
+                  <h3>{t("Apply for leave")}</h3>
                   <form className="form-grid" onSubmit={(event) => void applyLeave(event)}>
-                    <label>Leave type<select name="leave_type"><option value="annual">Annual</option><option value="sick">Sick</option><option value="parental">Parental</option><option value="unpaid">Unpaid</option><option value="other">Other</option></select></label>
-                    <label>Starts on<input name="starts_on" required type="date" /></label>
-                    <label>Ends on<input name="ends_on" required type="date" /></label>
-                    <label className="field-wide">Reason<textarea name="reason" required rows={2} /></label>
-                    <div className="field-wide"><button disabled={busy} type="submit">Submit leave application</button></div>
+                    <label>{t("Leave type")}<select name="leave_type"><option value="annual">{t("Annual")}</option><option value="sick">{t("Sick")}</option><option value="parental">{t("Parental")}</option><option value="unpaid">{t("Unpaid")}</option><option value="other">{t("Other")}</option></select></label>
+                    <label>{t("Starts on")}<input name="starts_on" required type="date" /></label>
+                    <label>{t("Ends on")}<input name="ends_on" required type="date" /></label>
+                    <label className="field-wide">{t("Reason")}<textarea name="reason" required rows={2} /></label>
+                    <div className="field-wide"><button disabled={busy} type="submit">{t("Submit leave application")}</button></div>
                   </form>
-                  <h3>Leave history</h3>
-                  <ul className="plain-list">{(selectedEmployee.leave_applications ?? []).map((leave) => <li key={leave.id}>{leave.leave_type} · {leave.starts_on}–{leave.ends_on} · {leave.status}{leave.decision_reason ? ` · ${leave.decision_reason}` : ""}</li>)}</ul>
+                  <h3>{t("Leave history")}</h3>
+                  <ul className="plain-list">{(selectedEmployee.leave_applications ?? []).map((leave) => <li key={leave.id}>{translateMessage(leave.leave_type)} · {formatDate(leave.starts_on)}–{formatDate(leave.ends_on)} · {translateMessage(leave.status)}{leave.decision_reason ? ` · ${leave.decision_reason}` : ""}</li>)}</ul>
                 </>
               )}
             </section>

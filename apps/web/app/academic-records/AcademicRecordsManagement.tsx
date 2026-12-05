@@ -360,7 +360,7 @@ export default function AcademicRecordsManagement() {
       setError("Provide both marks values and ensure obtained marks do not exceed the total.");
       return;
     }
-    if (!window.confirm(`Record ${decision} for ${selectedStudent.full_name}?`)) return;
+    if (!window.confirm(translateMessage(`Record ${decision} for ${selectedStudent.full_name}?`))) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -410,7 +410,7 @@ export default function AcademicRecordsManagement() {
       setError("Enter a positive starting roll number.");
       return;
     }
-    if (!window.confirm(`Promote ${selected.length} student(s) as one all-or-nothing operation?`)) return;
+    if (!window.confirm(translateMessage(`Promote ${selected.length} student(s) as one all-or-nothing operation?`))) return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -441,7 +441,7 @@ export default function AcademicRecordsManagement() {
   async function submitTransfer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedStudent || !institutionId) return;
-    if (!window.confirm(`Transfer ${selectedStudent.full_name} to the selected class?`)) return;
+    if (!window.confirm(translateMessage(`Transfer ${selectedStudent.full_name} to the selected class?`))) return;
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
@@ -470,7 +470,7 @@ export default function AcademicRecordsManagement() {
   async function submitWithdrawal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedStudent || !institutionId) return;
-    if (!window.confirm(`Withdraw ${selectedStudent.full_name}? This will close the active enrollment.`)) return;
+    if (!window.confirm(translateMessage(`Withdraw ${selectedStudent.full_name}? This will close the active enrollment.`))) return;
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
@@ -495,7 +495,7 @@ export default function AcademicRecordsManagement() {
   async function submitReadmission(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedStudent || !institutionId) return;
-    if (!window.confirm(`Readmit ${selectedStudent.full_name}?`)) return;
+    if (!window.confirm(translateMessage(`Readmit ${selectedStudent.full_name}?`))) return;
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setError("");
@@ -602,8 +602,8 @@ export default function AcademicRecordsManagement() {
   async function decideScholarship(scholarship: Scholarship, decision: "approve" | "reject") {
     if (!selectedStudent || !institutionId) return;
     const action = decision === "approve" ? "approve" : "reject";
-    if (!window.confirm(`${action === "approve" ? "Approve" : "Reject"} ${scholarship.name}?`)) return;
-    const reason = window.prompt("Record the decision reason:");
+    if (!window.confirm(translateMessage(`${action === "approve" ? t("Approve") : t("Reject")} ${scholarship.name}?`))) return;
+    const reason = window.prompt(t("Record the decision reason:"));
     if (reason === null || !reason.trim()) return;
     setBusy(true);
     setError("");
@@ -613,7 +613,7 @@ export default function AcademicRecordsManagement() {
         { method: "POST", body: { reason: reason.trim() } },
         institutionId,
       );
-      setNotice(`Scholarship ${action}d.`);
+      setNotice(`Scholarship ${action === "approve" ? "approved" : "rejected"}.`);
       await loadHistory(selectedStudent.id);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Scholarship decision failed.");
@@ -674,17 +674,17 @@ export default function AcademicRecordsManagement() {
   }
 
   if (loading) {
-    return <main className="student-page"><p role="status">Loading academic records…</p></main>;
+    return <main className="student-page"><p role="status">{t("Loading academic records…")}</p></main>;
   }
 
   if (!user) {
     return (
       <main className="student-page">
         <section className="student-card">
-          <h1>Academic records</h1>
-          <p>Sign in through student management to access this institution workspace.</p>
-          <a className="student-entry-link" href="/students">Open student management</a>
-          {error && <p className="student-alert student-alert-error" role="alert">{error}</p>}
+          <h1>{t("Academic records")}</h1>
+          <p>{t("Sign in through student management to access this institution workspace.")}</p>
+          <a className="student-entry-link" href="/students">{t("Open student management")}</a>
+          {error && <p className="student-alert student-alert-error" role="alert">{translateMessage(error)}</p>}
         </section>
       </main>
     );
@@ -694,9 +694,9 @@ export default function AcademicRecordsManagement() {
     return (
       <main className="student-page">
         <section className="student-card">
-          <h1>Academic records</h1>
-          <p>This account does not have an active institution membership.</p>
-          <a href="/students">Return to student management</a>
+          <h1>{t("Academic records")}</h1>
+          <p>{t("This account does not have an active institution membership.")}</p>
+          <a href="/students">{t("Return to student management")}</a>
         </section>
       </main>
     );
@@ -706,15 +706,14 @@ export default function AcademicRecordsManagement() {
     <main className="student-page academic-records-page">
       <header className="student-topbar">
         <div>
-          <p className="eyebrow">Education Management System</p>
-          <h1>Academic records</h1>
-          <p>Promotion, enrollment lifecycle, student history and academic reports.</p>
+          <p className="eyebrow">{t("Education Management System")}</p>
+          <h1>{t("Academic records")}</h1>
+          <p>{t("Promotion, enrollment lifecycle, student history and academic reports.")}</p>
         </div>
         <div className="student-account">
           <label>
-            Institution
-            <select
-              aria-label="Select institution"
+            {t("Institution")}{" "}<select
+              aria-label={t("Select institution")}
               onChange={(event) => setInstitutionId(event.target.value)}
               value={institutionId}
             >
@@ -725,43 +724,42 @@ export default function AcademicRecordsManagement() {
               ))}
             </select>
           </label>
-          <a href="/students">Student management</a>
+          <a href="/students">{t("Student management")}</a>
         </div>
       </header>
 
-      {error && <p className="student-alert student-alert-error" role="alert">{error}</p>}
-      {notice && <p className="student-alert student-alert-success" role="status">{notice}</p>}
+      {error && <p className="student-alert student-alert-error" role="alert">{translateMessage(error)}</p>}
+      {notice && <p className="student-alert student-alert-success" role="status">{translateMessage(notice)}</p>}
 
       <section className="student-card">
         <div className="section-heading">
           <div>
-            <h2>Select a student</h2>
-            <p>Search and paginate institution-scoped student records.</p>
+            <h2>{t("Select a student")}</h2>
+            <p>{t("Search and paginate institution-scoped student records.")}</p>
           </div>
           <span>{user.name}</span>
         </div>
         <form className="inline-form" onSubmit={submitStudentSearch}>
           <label>
-            Name or student ID
-            <input
+            {t("Name or student ID")}{" "}<input
               onChange={(event) => setStudentQuery(event.target.value)}
               value={studentQuery}
             />
           </label>
-          <button disabled={busy} type="submit">Search</button>
+          <button disabled={busy} type="submit">{t("Search")}</button>
         </form>
         {students.length === 0 ? (
-          <p>No students match this search.</p>
+          <p>{t("No students match this search.")}</p>
         ) : (
           <>
             <div className="student-table-wrap">
               <table className="student-table">
-                <thead><tr><th>Student</th><th>Status</th><th>Current placement</th><th>Open</th></tr></thead>
+                <thead><tr><th>{t("Student")}</th><th>{t("Status")}</th><th>{t("Current placement")}</th><th>{t("Open")}</th></tr></thead>
                 <tbody>
                   {students.map((student) => (
                     <tr key={student.id}>
                       <td>{student.full_name}<small>{student.student_number}</small></td>
-                      <td>{student.status}</td>
+                      <td>{translateMessage(student.status)}</td>
                       <td>
                         {student.current_enrollment
                           ? `${student.current_enrollment.class.name}${student.current_enrollment.section ? ` / ${student.current_enrollment.section.name}` : ""} · ${student.current_enrollment.academic_session.name}`
@@ -779,7 +777,7 @@ export default function AcademicRecordsManagement() {
                           }}
                           type="button"
                         >
-                          {selectedStudentId === student.id ? "Selected" : "Select"}
+                          {selectedStudentId === student.id ? t("Selected") : t("Select")}
                         </button>
                       </td>
                     </tr>
@@ -793,14 +791,14 @@ export default function AcademicRecordsManagement() {
                 disabled={studentPage <= 1 || busy}
                 onClick={() => void loadStudentPage(studentPage - 1)}
                 type="button"
-              >Previous</button>
-              <span>Page {studentPage} of {studentLastPage}</span>
+              >{t("Previous")}</button>
+              <span>{t("Page")}{" "}{formatNumber(studentPage)} {t("of")}{" "}{formatNumber(studentLastPage)}</span>
               <button
                 className="button-secondary"
                 disabled={studentPage >= studentLastPage || busy}
                 onClick={() => void loadStudentPage(studentPage + 1)}
                 type="button"
-              >Next</button>
+              >{t("Next")}</button>
             </div>
           </>
         )}
@@ -812,11 +810,11 @@ export default function AcademicRecordsManagement() {
             <div className="section-heading">
               <div>
                 <h2>{selectedStudent.full_name}</h2>
-                <p>{selectedStudent.student_number} · {selectedStudent.status}</p>
+                <p>{selectedStudent.student_number} · {translateMessage(selectedStudent.status)}</p>
               </div>
-              <span>{selectedStudent.current_enrollment?.class.name ?? "No active enrollment"}</span>
+              <span>{selectedStudent.current_enrollment?.class.name ?? t("No active enrollment")}</span>
             </div>
-            <div aria-label="Academic record sections" className="academic-tabs" role="tablist">
+            <div aria-label={t("Academic record sections")} className="academic-tabs" role="tablist">
               {tabLabels.map((tab) => (
                 <button
                   aria-selected={activeTab === tab.id}
@@ -836,68 +834,68 @@ export default function AcademicRecordsManagement() {
 
           {activeTab === "history" && (
             <section className="student-card">
-              <h2>Academic history</h2>
-              {!history ? <p role="status">Loading the selected student's history…</p> : (
+              <h2>{t("Academic history")}</h2>
+              {!history ? <p role="status">{t("Loading the selected student's history…")}</p> : (
                 <>
-                  <h3>Enrollment history</h3>
-                  {history.enrollments.length === 0 ? <p>No enrollment history recorded.</p> : (
+                  <h3>{t("Enrollment history")}</h3>
+                  {history.enrollments.length === 0 ? <p>{t("No enrollment history recorded.")}</p> : (
                     <div className="student-table-wrap">
                       <table className="student-table">
-                        <thead><tr><th>Year / session</th><th>Class / section</th><th>Roll</th><th>Status</th><th>Dates / reason</th></tr></thead>
+                        <thead><tr><th>{t("Year / session")}</th><th>{t("Class / section")}</th><th>{t("Roll")}</th><th>{t("Status")}</th><th>{t("Dates / reason")}</th></tr></thead>
                         <tbody>{history.enrollments.map((entry) => (
                           <tr key={entry.id}>
                             <td>{entry.academic_year}<small>{entry.academic_session}</small></td>
                             <td>{entry.class}{entry.section ? ` / ${entry.section}` : ""}</td>
-                            <td>{entry.roll_number}</td><td>{entry.status}</td>
-                            <td>{entry.started_on} – {entry.ended_on ?? "current"}<small>{entry.reason ?? ""}</small></td>
+                            <td>{entry.roll_number}</td><td>{translateMessage(entry.status)}</td>
+                            <td>{formatDate(entry.started_on)} – {entry.ended_on ? formatDate(entry.ended_on) : t("Current")}<small>{entry.reason ?? ""}</small></td>
                           </tr>
                         ))}</tbody>
                       </table>
                     </div>
                   )}
-                  <h3>Promotion and repetition decisions</h3>
-                  {history.decisions.length === 0 ? <p>No academic decisions recorded.</p> : (
+                  <h3>{t("Promotion and repetition decisions")}</h3>
+                  {history.decisions.length === 0 ? <p>{t("No academic decisions recorded.")}</p> : (
                     <ul className="plain-list">{history.decisions.map((decision) => (
                       <li key={decision.id}>
-                        <strong>{decision.decision}</strong> · {decision.academic_result} · {decision.effective_on}
+                        <strong>{translateMessage(decision.decision)}</strong> · {translateMessage(decision.academic_result)} · {formatDate(decision.effective_on)}
                         <p>{decision.from.class} → {decision.to.class} ({decision.to.session}) — {decision.reason}</p>
                         {decision.failed_subjects.map((subject) => (
                           <small key={`${decision.id}-${subject.subject_name}`}>
-                            Failed: {subject.subject_name} / {subject.assessment_name}
+                            {t("Failed:")}{" "}{subject.subject_name} / {subject.assessment_name}
                           </small>
                         ))}
                       </li>
                     ))}</ul>
                   )}
-                  <h3>Previous institutions</h3>
-                  {history.previous_schools.length === 0 ? <p>No previous-school records recorded.</p> : (
+                  <h3>{t("Previous institutions")}</h3>
+                  {history.previous_schools.length === 0 ? <p>{t("No previous-school records recorded.")}</p> : (
                     <ul className="plain-list">{history.previous_schools.map((school) => (
                       <li key={school.id}>
-                        <strong>{school.institution_name}</strong> · {school.class_name} · {school.academic_year ?? "Year not recorded"}
-                        {school.result && <p>{school.examination_name ?? "Result"}: {school.result}</p>}
+                        <strong>{school.institution_name}</strong> · {school.class_name} · {school.academic_year ?? t("Year not recorded")}
+                        {school.result && <p>{school.examination_name ?? t("Result")}: {school.result}</p>}
                         {school.document && (
                           <a href={`/api/ems/${school.document.download_url.replace(/^\/api\/v1\//, "")}?institution_id=${encodeURIComponent(institutionId)}`}>
-                            Download {school.document.name}
+                            {t("Download")}{" "}{school.document.name}
                           </a>
                         )}
                       </li>
                     ))}</ul>
                   )}
-                  <h3>Scholarships</h3>
-                  {history.scholarships.length === 0 ? <p>No scholarship records.</p> : (
+                  <h3>{t("Scholarships")}</h3>
+                  {history.scholarships.length === 0 ? <p>{t("No scholarship records.")}</p> : (
                     <ul className="plain-list">{history.scholarships.map((award) => (
                       <li key={award.id}>
-                        <strong>{award.name}</strong> · {award.type} · {award.status} · {award.academic_session.name}
+                        <strong>{award.name}</strong> · {award.type} · {translateMessage(award.status)} · {award.academic_session.name}
                         <p>{award.amount_minor !== null
                           ? `${(award.amount_minor / 100).toFixed(2)} ${award.currency}`
                           : `${award.percentage}%`}</p>
                       </li>
                     ))}</ul>
                   )}
-                  <h3>Status changes</h3>
+                  <h3>{t("Status changes")}</h3>
                   <ul className="plain-list">{history.status_history.map((item, index) => (
                     <li key={`${item.changed_at}-${index}`}>
-                      {item.from ?? "New"} → {item.to} · {new Date(item.changed_at).toLocaleDateString()}
+                      {translateMessage(item.from ?? "New")} → {translateMessage(item.to)} · {formatDate(item.changed_at)}
                       {item.reason ? <small>{item.reason}</small> : null}
                     </li>
                   ))}</ul>
@@ -909,93 +907,85 @@ export default function AcademicRecordsManagement() {
           {activeTab === "promotion" && isInstitutionAdmin && (
             <>
               <section className="student-card">
-                <h2>Individual promotion or repetition</h2>
-                <p>Eligibility is an explicit reviewed result. Until exam results are integrated, the academic decision is recorded by an authorized administrator.</p>
+                <h2>{t("Individual promotion or repetition")}</h2>
+                <p>{t("Eligibility is an explicit reviewed result. Until exam results are integrated, the academic decision is recorded by an authorized administrator.")}</p>
                 <form className="form-grid" onSubmit={submitPromotion}>
-                  <label>Target academic session
-                    <select name="academic_session_id" required>
-                      <option value="">Select a session</option>
+                  <label>{t("Target academic session")}{" "}<select name="academic_session_id" required>
+                      <option value="">{t("Select a session")}</option>
                       {academic.sessions.filter((item) => !["closed", "inactive"].includes(item.status)).map((item) => (
-                        <option key={item.id} value={item.id}>{item.name} ({item.status})</option>
+                        <option key={item.id} value={item.id}>{item.name} ({translateMessage(item.status)})</option>
                       ))}
                     </select>
                   </label>
-                  <label>Target class
-                    <select name="class_id" onChange={(event) => setTargetClass(event, setPromotionClassId)} required>
-                      <option value="">Select a class</option>
+                  <label>{t("Target class")}{" "}<select name="class_id" onChange={(event) => setTargetClass(event, setPromotionClassId)} required>
+                      <option value="">{t("Select a class")}</option>
                       {academic.classes.filter((item) => item.status === "active").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Target section
-                    <select name="section_id">
-                      <option value="">No section</option>
+                  <label>{t("Target section")}{" "}<select name="section_id">
+                      <option value="">{t("No section")}</option>
                       {promotionSections.filter((item) => item.status === "active").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>New roll number<input name="roll_number" required /></label>
-                  <label>Decision
-                    <select name="decision" required>
-                      <option value="promoted">Promoted</option>
-                      <option value="repeated">Repeat same class</option>
+                  <label>{t("New roll number")}<input name="roll_number" required /></label>
+                  <label>{t("Decision")}{" "}<select name="decision" required>
+                      <option value="promoted">{t("Promoted")}</option>
+                      <option value="repeated">{t("Repeat same class")}</option>
                     </select>
                   </label>
-                  <label>Academic result
-                    <select name="academic_result" required>
-                      <option value="passed">Passed</option>
-                      <option value="failed">Failed</option>
-                      <option value="not_assessed">Not assessed / manual review</option>
+                  <label>{t("Academic result")}{" "}<select name="academic_result" required>
+                      <option value="passed">{t("Passed")}</option>
+                      <option value="failed">{t("Failed")}</option>
+                      <option value="not_assessed">{t("Not assessed / manual review")}</option>
                     </select>
                   </label>
-                  <label>Effective date<input name="effective_on" type="date" /></label>
-                  <label>Decision reason<textarea name="reason" maxLength={500} required /></label>
-                  <label>Failed subject (required for failed result)<input name="subject_name" /></label>
-                  <label>Failed examination<input name="assessment_name" /></label>
-                  <label>Marks obtained<input min="0" name="marks_obtained" type="number" step="0.01" /></label>
-                  <label>Marks total<input min="0.01" name="marks_total" type="number" step="0.01" /></label>
-                  <button disabled={busy} type="submit">Record decision</button>
+                  <label>{t("Effective date")}<input name="effective_on" type="date" /></label>
+                  <label>{t("Decision reason")}<textarea name="reason" maxLength={500} required /></label>
+                  <label>{t("Failed subject (required for failed result)")}<input name="subject_name" /></label>
+                  <label>{t("Failed examination")}<input name="assessment_name" /></label>
+                  <label>{t("Marks obtained")}<input min="0" name="marks_obtained" type="number" step="0.01" /></label>
+                  <label>{t("Marks total")}<input min="0.01" name="marks_total" type="number" step="0.01" /></label>
+                  <button disabled={busy} type="submit">{t("Record decision")}</button>
                 </form>
               </section>
               <section className="student-card id-card-print-area">
-                <h2>Bulk promotion</h2>
-                <p>Select admitted students from the current search page. The API commits all promotions together or rolls all of them back.</p>
+                <h2>{t("Bulk promotion")}</h2>
+                <p>{t("Select admitted students from the current search page. The API commits all promotions together or rolls all of them back.")}</p>
                 <form className="form-grid" onSubmit={submitBulkPromotion}>
-                  <label>Target academic session
-                    <select name="academic_session_id" required>
-                      <option value="">Select a session</option>
+                  <label>{t("Target academic session")}{" "}<select name="academic_session_id" required>
+                      <option value="">{t("Select a session")}</option>
                       {academic.sessions.filter((item) => !["closed", "inactive"].includes(item.status)).map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Target class
-                    <select name="class_id" onChange={(event) => setTargetClass(event, setBulkClassId)} required>
-                      <option value="">Select a class</option>
+                  <label>{t("Target class")}{" "}<select name="class_id" onChange={(event) => setTargetClass(event, setBulkClassId)} required>
+                      <option value="">{t("Select a class")}</option>
                       {academic.classes.filter((item) => item.status === "active").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Target section
-                    <select name="section_id">
-                      <option value="">No section</option>
+                  <label>{t("Target section")}{" "}<select name="section_id">
+                      <option value="">{t("No section")}</option>
                       {bulkSections.filter((item) => item.status === "active").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select>
                   </label>
-                  <label>Starting roll number<input min="1" name="starting_roll_number" required type="number" /></label>
-                  <label>Decision reason<textarea maxLength={500} name="reason" required /></label>
+                  <label>{t("Starting roll number")}<input min="1" name="starting_roll_number" required type="number" /></label>
+                  <label>{t("Decision reason")}<textarea maxLength={500} name="reason" required /></label>
                   <button disabled={busy || bulkSelectedIds.length === 0} type="submit">
-                    Promote selected ({bulkSelectedIds.length})
+                    {t("Promote selected (")}{bulkSelectedIds.length})
                   </button>
                 </form>
                 <div className="student-table-wrap">
                   <table className="student-table">
-                    <thead><tr><th>Select</th><th>Student</th><th>Current class</th><th>Eligibility</th></tr></thead>
+                    <thead><tr><th>{t("Select")}</th><th>{t("Student")}</th><th>{t("Current class")}</th><th>{t("Eligibility")}</th></tr></thead>
                     <tbody>{students.map((student) => (
                       <tr key={student.id}>
                         <td><input
@@ -1009,7 +999,7 @@ export default function AcademicRecordsManagement() {
                         /></td>
                         <td>{student.full_name}<small>{student.student_number}</small></td>
                         <td>{student.current_enrollment?.class.name ?? "—"}</td>
-                        <td>{student.status === "admitted" ? "Requires passed result review" : student.status}</td>
+                        <td>{student.status === "admitted" ? t("Requires passed result review") : translateMessage(student.status)}</td>
                       </tr>
                     ))}</tbody>
                   </table>
@@ -1020,31 +1010,31 @@ export default function AcademicRecordsManagement() {
 
           {activeTab === "transfer" && isInstitutionAdmin && (
             <section className="student-card">
-              <h2>Transfer class or section</h2>
-              <p>Transfer history is retained; choose a different target placement and record the reason.</p>
+              <h2>{t("Transfer class or section")}</h2>
+              <p>{t("Transfer history is retained; choose a different target placement and record the reason.")}</p>
               <form className="form-grid" onSubmit={submitTransfer}>
-                <label>Target session<select name="academic_session_id" required>
-                  <option value="">Select a session</option>
+                <label>{t("Target session")}<select name="academic_session_id" required>
+                  <option value="">{t("Select a session")}</option>
                   {academic.sessions.filter((item) => !["closed", "inactive"].includes(item.status)).map((item) => (
                     <option key={item.id} value={item.id}>{item.name}</option>
                   ))}
                 </select></label>
-                <label>Target class<select name="class_id" onChange={(event) => setTargetClass(event, setTransferClassId)} required>
-                  <option value="">Select a class</option>
+                <label>{t("Target class")}<select name="class_id" onChange={(event) => setTargetClass(event, setTransferClassId)} required>
+                  <option value="">{t("Select a class")}</option>
                   {academic.classes.filter((item) => item.status === "active").map((item) => (
                     <option key={item.id} value={item.id}>{item.name}</option>
                   ))}
                 </select></label>
-                <label>Target section<select name="section_id">
-                  <option value="">No section</option>
+                <label>{t("Target section")}<select name="section_id">
+                  <option value="">{t("No section")}</option>
                   {transferSections.filter((item) => item.status === "active").map((item) => (
                     <option key={item.id} value={item.id}>{item.name}</option>
                   ))}
                 </select></label>
-                <label>New roll number<input name="roll_number" required /></label>
-                <label>Effective date<input name="effective_date" type="date" /></label>
-                <label>Transfer reason<textarea maxLength={500} name="reason" required /></label>
-                <button disabled={busy || selectedStudent.status !== "admitted"} type="submit">Record transfer</button>
+                <label>{t("New roll number")}<input name="roll_number" required /></label>
+                <label>{t("Effective date")}<input name="effective_date" type="date" /></label>
+                <label>{t("Transfer reason")}<textarea maxLength={500} name="reason" required /></label>
+                <button disabled={busy || selectedStudent.status !== "admitted"} type="submit">{t("Record transfer")}</button>
               </form>
             </section>
           )}
@@ -1053,120 +1043,120 @@ export default function AcademicRecordsManagement() {
             <section className="student-card">
               {selectedStudent.status === "admitted" ? (
                 <>
-                  <h2>Withdraw student</h2>
+                  <h2>{t("Withdraw student")}</h2>
                   <form className="form-grid" onSubmit={submitWithdrawal}>
-                    <label>Effective date<input name="effective_date" type="date" /></label>
-                    <label>Withdrawal reason<textarea maxLength={500} name="reason" required /></label>
-                    <button className="button-danger" disabled={busy} type="submit">Withdraw student</button>
+                    <label>{t("Effective date")}<input name="effective_date" type="date" /></label>
+                    <label>{t("Withdrawal reason")}<textarea maxLength={500} name="reason" required /></label>
+                    <button className="button-danger" disabled={busy} type="submit">{t("Withdraw student")}</button>
                   </form>
                 </>
               ) : selectedStudent.status === "withdrawn" ? (
                 <>
-                  <h2>Readmit student</h2>
+                  <h2>{t("Readmit student")}</h2>
                   <form className="form-grid" onSubmit={submitReadmission}>
-                    <label>Academic session<select name="academic_session_id" required>
-                      <option value="">Select a session</option>
+                    <label>{t("Academic session")}<select name="academic_session_id" required>
+                      <option value="">{t("Select a session")}</option>
                       {academic.sessions.filter((item) => !["closed", "inactive"].includes(item.status)).map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select></label>
-                    <label>Class<select name="class_id" onChange={(event) => setTargetClass(event, setReadmitClassId)} required>
-                      <option value="">Select a class</option>
+                    <label>{t("Class")}<select name="class_id" onChange={(event) => setTargetClass(event, setReadmitClassId)} required>
+                      <option value="">{t("Select a class")}</option>
                       {academic.classes.filter((item) => item.status === "active").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select></label>
-                    <label>Section<select name="section_id">
-                      <option value="">No section</option>
+                    <label>{t("Section")}<select name="section_id">
+                      <option value="">{t("No section")}</option>
                       {readmitSections.filter((item) => item.status === "active").map((item) => (
                         <option key={item.id} value={item.id}>{item.name}</option>
                       ))}
                     </select></label>
-                    <label>Roll number<input name="roll_number" required /></label>
-                    <label>Effective date<input name="effective_date" type="date" /></label>
-                    <label>Readmission reason<textarea maxLength={500} name="reason" required /></label>
-                    <button disabled={busy} type="submit">Readmit student</button>
+                    <label>{t("Roll number")}<input name="roll_number" required /></label>
+                    <label>{t("Effective date")}<input name="effective_date" type="date" /></label>
+                    <label>{t("Readmission reason")}<textarea maxLength={500} name="reason" required /></label>
+                    <button disabled={busy} type="submit">{t("Readmit student")}</button>
                   </form>
                 </>
               ) : (
-                <p>Lifecycle actions are available for admitted or withdrawn students. Current status: {selectedStudent.status}.</p>
+                <p>{t("Lifecycle actions are available for admitted or withdrawn students. Current status:")}{" "}{translateMessage(selectedStudent.status)}.</p>
               )}
             </section>
           )}
 
           {activeTab === "previous-school" && isInstitutionAdmin && (
             <section className="student-card">
-              <h2>Record previous school</h2>
-              <p>Attach an optional private PDF, JPEG, or PNG academic record. Uploaded documents use tenant-scoped download authorization.</p>
+              <h2>{t("Record previous school")}</h2>
+              <p>{t("Attach an optional private PDF, JPEG, or PNG academic record. Uploaded documents use tenant-scoped download authorization.")}</p>
               <form className="form-grid" onSubmit={submitPreviousSchool}>
-                <label>Previous institution<input maxLength={255} name="institution_name" required /></label>
-                <label>Previous class<input maxLength={120} name="class_name" required /></label>
-                <label>Academic year<input maxLength={100} name="academic_year" /></label>
-                <label>Examination<input maxLength={160} name="examination_name" /></label>
-                <label>Result<input maxLength={160} name="result" /></label>
-                <label>Record document<input accept=".pdf,.jpg,.jpeg,.png" name="previous_document" type="file" /></label>
-                <label>Notes<textarea maxLength={5000} name="notes" /></label>
-                <button disabled={busy} type="submit">Save previous-school record</button>
+                <label>{t("Previous institution")}<input maxLength={255} name="institution_name" required /></label>
+                <label>{t("Previous class")}<input maxLength={120} name="class_name" required /></label>
+                <label>{t("Academic year")}<input maxLength={100} name="academic_year" /></label>
+                <label>{t("Examination")}<input maxLength={160} name="examination_name" /></label>
+                <label>{t("Result")}<input maxLength={160} name="result" /></label>
+                <label>{t("Record document")}<input accept=".pdf,.jpg,.jpeg,.png" name="previous_document" type="file" /></label>
+                <label>{t("Notes")}<textarea maxLength={5000} name="notes" /></label>
+                <button disabled={busy} type="submit">{t("Save previous-school record")}</button>
               </form>
               {history?.previous_schools.length ? (
                 <ul className="plain-list">{history.previous_schools.map((school) => (
                   <li key={school.id}>
-                    {school.institution_name} · {school.class_name} · {school.result ?? "Result unavailable"}
+                    {school.institution_name} · {school.class_name} · {school.result ?? t("Result unavailable")}
                     {school.document && (
                       <a href={`/api/ems/${school.document.download_url.replace(/^\/api\/v1\//, "")}?institution_id=${encodeURIComponent(institutionId)}`}>
-                        Download {school.document.name}
+                        {t("Download")}{" "}{school.document.name}
                       </a>
                     )}
                   </li>
                 ))}</ul>
-              ) : <p>No previous-school records recorded.</p>}
+              ) : <p>{t("No previous-school records recorded.")}</p>}
             </section>
           )}
 
           {activeTab === "scholarship" && isInstitutionAdmin && (
             <section className="student-card">
-              <h2>Scholarship and financial aid</h2>
-              <p>Approved awards are recorded for history only; this module does not alter fees.</p>
+              <h2>{t("Scholarship and financial aid")}</h2>
+              <p>{t("Approved awards are recorded for history only; this module does not alter fees.")}</p>
               <form className="form-grid" onSubmit={submitScholarship}>
-                <label>Scholarship name<input maxLength={160} name="name" required /></label>
-                <label>Type<select name="type" required>
-                  <option value="merit">Merit-based</option>
-                  <option value="need_based">Need-based</option>
-                  <option value="other">Other</option>
+                <label>{t("Scholarship name")}<input maxLength={160} name="name" required /></label>
+                <label>{t("Type")}<select name="type" required>
+                  <option value="merit">{t("Merit-based")}</option>
+                  <option value="need_based">{t("Need-based")}</option>
+                  <option value="other">{t("Other")}</option>
                 </select></label>
-                <label>Academic session<select name="academic_session_id" required>
-                  <option value="">Select a session</option>
+                <label>{t("Academic session")}<select name="academic_session_id" required>
+                  <option value="">{t("Select a session")}</option>
                   {academic.sessions.filter((item) => !["closed", "inactive"].includes(item.status)).map((item) => (
                     <option key={item.id} value={item.id}>{item.name}</option>
                   ))}
                 </select></label>
-                <label>Value type<select name="value_type" required>
-                  <option value="amount">Fixed amount (poisha)</option>
-                  <option value="percentage">Percentage</option>
+                <label>{t("Value type")}<select name="value_type" required>
+                  <option value="amount">{t("Fixed amount (poisha)")}</option>
+                  <option value="percentage">{t("Percentage")}</option>
                 </select></label>
-                <label>Amount in poisha<input min="1" name="amount_minor" type="number" /></label>
-                <label>Percentage<input min="0.01" max="100" name="percentage" step="0.01" type="number" /></label>
-                <label>Effective from<input name="effective_from" required type="date" /></label>
-                <label>Expires on<input name="expires_on" type="date" /></label>
-                <label>Reason<textarea maxLength={500} name="reason" required /></label>
-                <button disabled={busy} type="submit">Submit for approval</button>
+                <label>{t("Amount in poisha")}<input min="1" name="amount_minor" type="number" /></label>
+                <label>{t("Percentage")}<input min="0.01" max="100" name="percentage" step="0.01" type="number" /></label>
+                <label>{t("Effective from")}<input name="effective_from" required type="date" /></label>
+                <label>{t("Expires on")}<input name="expires_on" type="date" /></label>
+                <label>{t("Reason")}<textarea maxLength={500} name="reason" required /></label>
+                <button disabled={busy} type="submit">{t("Submit for approval")}</button>
               </form>
-              <h3>Scholarship history</h3>
-              {!history ? <p>Load academic history first to show scholarship records.</p> : history.scholarships.length === 0
-                ? <p>No scholarship records.</p>
+              <h3>{t("Scholarship history")}</h3>
+              {!history ? <p>{t("Load academic history first to show scholarship records.")}</p> : history.scholarships.length === 0
+                ? <p>{t("No scholarship records.")}</p>
                 : <div className="student-table-wrap"><table className="student-table">
-                  <thead><tr><th>Award</th><th>Session</th><th>Value</th><th>Dates</th><th>Status</th><th>Decision</th></tr></thead>
+                  <thead><tr><th>{t("Award")}</th><th>{t("Session")}</th><th>{t("Value")}</th><th>{t("Dates")}</th><th>{t("Status")}</th><th>{t("Decision")}</th></tr></thead>
                   <tbody>{history.scholarships.map((award) => (
                     <tr key={award.id}>
                       <td>{award.name}<small>{award.type}</small></td>
                       <td>{award.academic_session.name}</td>
-                      <td>{award.amount_minor !== null ? `${award.amount_minor} poisha` : `${award.percentage}%`}</td>
-                      <td>{award.effective_from} – {award.expires_on ?? "No expiry"}</td>
-                      <td>{award.status}</td>
+                      <td>{award.amount_minor !== null ? formatMoney(award.amount_minor) : `${formatNumber(Number(award.percentage ?? 0))}%`}</td>
+                      <td>{formatDate(award.effective_from)} – {award.expires_on ? formatDate(award.expires_on) : t("No expiry")}</td>
+                      <td>{translateMessage(award.status)}</td>
                       <td>{award.status === "pending" && (
                         <div className="student-action-row">
-                          <button disabled={busy} onClick={() => void decideScholarship(award, "approve")} type="button">Approve</button>
-                          <button className="button-danger" disabled={busy} onClick={() => void decideScholarship(award, "reject")} type="button">Reject</button>
+                          <button disabled={busy} onClick={() => void decideScholarship(award, "approve")} type="button">{t("Approve")}</button>
+                          <button className="button-danger" disabled={busy} onClick={() => void decideScholarship(award, "reject")} type="button">{t("Reject")}</button>
                         </div>
                       )}</td>
                     </tr>
@@ -1178,8 +1168,8 @@ export default function AcademicRecordsManagement() {
           {activeTab === "id-card" && isInstitutionAdmin && (
             <section className="student-card">
               <div className="section-heading">
-                <div><h2>Printable student ID card</h2><p>Only essential student and contact details are included.</p></div>
-                <button disabled={!idCard} onClick={() => window.print()} type="button">Print card</button>
+                <div><h2>{t("Printable student ID card")}</h2><p>{t("Only essential student and contact details are included.")}</p></div>
+                <button disabled={!idCard} onClick={() => window.print()} type="button">{t("Print card")}</button>
               </div>
               {idCard ? (
                 <article className="student-id-card">
@@ -1193,49 +1183,48 @@ export default function AcademicRecordsManagement() {
                   <h3>{idCard.student.full_name}</h3>
                   {idCard.student.full_name_bn && <p lang="bn">{idCard.student.full_name_bn}</p>}
                   <dl>
-                    <dt>Student ID</dt><dd>{idCard.student.student_number}</dd>
-                    <dt>Class / section</dt><dd>{idCard.class ?? "—"}{idCard.section ? ` / ${idCard.section}` : ""}</dd>
-                    <dt>Session</dt><dd>{idCard.academic_session ?? "—"}</dd>
-                    <dt>Contact</dt><dd>{idCard.student.phone ?? idCard.student.primary_contact_phone ?? "—"}</dd>
+                    <dt>{t("Student ID")}</dt><dd>{idCard.student.student_number}</dd>
+                    <dt>{t("Class / section")}</dt><dd>{idCard.class ?? "—"}{idCard.section ? ` / ${idCard.section}` : ""}</dd>
+                    <dt>{t("Session")}</dt><dd>{idCard.academic_session ?? "—"}</dd>
+                    <dt>{t("Contact")}</dt><dd>{idCard.student.phone ?? idCard.student.primary_contact_phone ?? "—"}</dd>
                   </dl>
                   <footer>{idCard.institution.phone ?? idCard.student.primary_contact_name ?? ""}</footer>
                 </article>
-              ) : <p role="status">Loading ID-card details…</p>}
+              ) : <p role="status">{t("Loading ID-card details…")}</p>}
             </section>
           )}
 
           {activeTab === "reports" && isInstitutionAdmin && (
             <section className="student-card">
-              <h2>Academic and lifecycle reports</h2>
+              <h2>{t("Academic and lifecycle reports")}</h2>
               <form className="form-grid" onSubmit={(event) => void loadReport(event, 1)}>
-                <label>Report
-                  <select onChange={(event) => setReportType(event.target.value)} value={reportType}>
-                    <option value="promotions">Promotions</option>
-                    <option value="repeated">Repeated students</option>
-                    <option value="transfers">Class transfers</option>
-                    <option value="withdrawals">Withdrawals</option>
-                    <option value="readmissions">Readmissions</option>
-                    <option value="scholarships">Scholarships</option>
+                <label>{t("Report")}{" "}<select onChange={(event) => setReportType(event.target.value)} value={reportType}>
+                    <option value="promotions">{t("Promotions")}</option>
+                    <option value="repeated">{t("Repeated students")}</option>
+                    <option value="transfers">{t("Class transfers")}</option>
+                    <option value="withdrawals">{t("Withdrawals")}</option>
+                    <option value="readmissions">{t("Readmissions")}</option>
+                    <option value="scholarships">{t("Scholarships")}</option>
                   </select>
                 </label>
-                <label>Student name or ID<input onChange={(event) => setReportQuery(event.target.value)} value={reportQuery} /></label>
+                <label>{t("Student name or ID")}<input onChange={(event) => setReportQuery(event.target.value)} value={reportQuery} /></label>
                 {!["withdrawals", "readmissions"].includes(reportType) && (
-                  <label>Academic session<select onChange={(event) => setReportSessionId(event.target.value)} value={reportSessionId}>
-                    <option value="">All sessions</option>
+                  <label>{t("Academic session")}<select onChange={(event) => setReportSessionId(event.target.value)} value={reportSessionId}>
+                    <option value="">{t("All sessions")}</option>
                     {academic.sessions.map((session) => <option key={session.id} value={session.id}>{session.name}</option>)}
                   </select></label>
                 )}
                 {reportType === "scholarships" && (
-                  <label>Status<select onChange={(event) => setReportStatus(event.target.value)} value={reportStatus}>
-                    <option value="">All</option><option value="pending">Pending</option>
-                    <option value="approved">Approved</option><option value="rejected">Rejected</option>
+                  <label>{t("Status")}<select onChange={(event) => setReportStatus(event.target.value)} value={reportStatus}>
+                    <option value="">{t("All")}</option><option value="pending">{t("Pending")}</option>
+                    <option value="approved">{t("Approved")}</option><option value="rejected">{t("Rejected")}</option>
                   </select></label>
                 )}
-                <button disabled={busy} type="submit">Run report</button>
+                <button disabled={busy} type="submit">{t("Run report")}</button>
               </form>
               {reportPage && (
                 <>
-                  {reportPage.data.length === 0 ? <p>No matching report records.</p> : (
+                  {reportPage.data.length === 0 ? <p>{t("No matching report records.")}</p> : (
                     <div className="student-table-wrap">
                       <table className="student-table">
                         <thead><tr>{Object.keys(reportPage.data[0]).map((key) => <th key={key}>{key.replaceAll("_", " ")}</th>)}</tr></thead>
@@ -1248,10 +1237,10 @@ export default function AcademicRecordsManagement() {
                     </div>
                   )}
                   <div className="pagination">
-                    <button className="button-secondary" disabled={reportPageNumber <= 1 || busy} onClick={() => void loadReport(undefined, reportPageNumber - 1)} type="button">Previous</button>
-                    <span>Page {reportPage.meta.current_page} of {reportPage.meta.last_page} · {reportPage.meta.total} record(s)</span>
-                    <button className="button-secondary" disabled={reportPageNumber >= reportPage.meta.last_page || busy} onClick={() => void loadReport(undefined, reportPageNumber + 1)} type="button">Next</button>
-                    <button className="button-secondary" disabled={reportPage.data.length === 0} onClick={exportReport} type="button">Export current page CSV</button>
+                    <button className="button-secondary" disabled={reportPageNumber <= 1 || busy} onClick={() => void loadReport(undefined, reportPageNumber - 1)} type="button">{t("Previous")}</button>
+                    <span>{t("Page")}{" "}{formatNumber(reportPage.meta.current_page)} {t("of")}{" "}{formatNumber(reportPage.meta.last_page)} · {formatNumber(reportPage.meta.total)} {t("record(s)")}</span>
+                    <button className="button-secondary" disabled={reportPageNumber >= reportPage.meta.last_page || busy} onClick={() => void loadReport(undefined, reportPageNumber + 1)} type="button">{t("Next")}</button>
+                    <button className="button-secondary" disabled={reportPage.data.length === 0} onClick={exportReport} type="button">{t("Export current page CSV")}</button>
                   </div>
                 </>
               )}
@@ -1261,10 +1250,9 @@ export default function AcademicRecordsManagement() {
       )}
       {!isInstitutionAdmin && selectedStudent && (
         <p className="student-alert student-alert-error" role="alert">
-          Administrative screens are hidden for this role. The API independently enforces all permissions.
-        </p>
+          {t("Administrative screens are hidden for this role. The API independently enforces all permissions.")}{" "}</p>
       )}
-      {busy && <p role="status">Saving or loading records…</p>}
+      {busy && <p role="status">{t("Saving or loading records…")}</p>}
     </main>
   );
 }

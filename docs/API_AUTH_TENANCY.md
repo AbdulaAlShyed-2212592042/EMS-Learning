@@ -13,6 +13,10 @@ docker compose exec -T api php artisan db:seed --force
 
 Institution registration creates its tenant-local built-in roles and permissions. The initial institution is `pending` until an authorized platform Super Admin approves it.
 
+## Request language
+
+The API accepts `Accept-Language: en` or `Accept-Language: bn`. The Next.js authentication and authenticated API proxies forward only these supported values from the `ems_locale` cookie. Unsupported or missing values use the configured application locale when it is supported, otherwise English. The API applies the locale only for the current request and restores the previous locale afterward. Laravel validation responses use Bengali translations for common validation rules and the framework's English messages as the fallback; localization does not change response fields or business data.
+
 ## Authentication
 
 All endpoints are under `/api/v1`. Login uses an email/password and returns a Sanctum bearer token with a 60-minute expiry. Login is limited to five attempts per minute per source; registration is limited to three. Passwords are hashed, and login attempts are recorded.

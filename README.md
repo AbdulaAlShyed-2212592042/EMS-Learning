@@ -4,7 +4,7 @@ This repository is the source workspace for a multi-tenant Education Management 
 
 ## Project status
 
-**Implementation is in progress.** The repository contains tenant-scoped authentication, academic structure, student admission/lifecycle, teacher/employee management, and attendance modules. Student progression and academic-record code, migration 18, and an academic-records web workspace have been added but are **not yet verified**. The previously recorded baseline of 43 Laravel tests / 674 assertions and applied migrations 1–17 is historical; it does not cover these changes. At the current inspection, Docker Engine is unavailable and PHP/Node are not installed locally, so the new migration and checks have not been run.
+**Implementation is in progress.** Student Progression and Academic Records are verified; Fees & Payments is implemented with remaining acceptance gaps documented in the checklist. The English/Bengali localization foundation is being completed across the web interfaces, API validation, and Flutter readiness scaffold. Docker-based API, web, and PostgreSQL services are available for this workspace; native PHP, Node.js, and Flutter are not required.
 
 - [Implementation checklist](docs/IMPLEMENTATION_CHECKLIST.md) — requirement-level status, assumptions, blockers, milestones, and work log.
 - [Authentication, tenant, academic, student, employee, and attendance API](docs/API_AUTH_TENANCY.md) — implemented endpoint contract, setup, and authorization behavior.
@@ -26,7 +26,7 @@ This repository is the source workspace for a multi-tenant Education Management 
 - Cache and queues: Redis
 - Local infrastructure: Docker Compose
 
-The Docker Compose configuration and containerized toolchains are present. Docker Engine was not reachable during the latest verification attempt; Node.js/npm, PHP/Composer, and Flutter are not installed locally. Composer, npm, and Flutter dependency lockfiles are present.
+The Docker Compose configuration and containerized toolchains are present. Composer, npm, and Flutter dependency lockfiles are maintained with their respective project toolchains.
 
 ## Start the foundation
 
@@ -38,7 +38,7 @@ The Docker Compose configuration and containerized toolchains are present. Docke
 
 The API schema is additive. Apply it with `docker compose exec -T api php artisan migrate --force`, then seed built-in permissions with `docker compose exec -T api php artisan db:seed --force`. See the authentication and tenant API guide for onboarding and access flows.
 
-The root page remains an infrastructure readiness view; student admission and academic setup are at `http://localhost:3000/students`, student academic records at `http://localhost:3000/academic-records`, teacher/employee management at `http://localhost:3000/employees`, and attendance marking/reports at `http://localhost:3000/attendance`. Authenticated browser workflows have not been verified. The Flutter app remains a readiness scaffold, HTTPS deployment is not configured, and the Android APK build is not verified. Do not expose this development configuration to the internet.
+The root page remains an infrastructure readiness view; student admission and academic setup are at `http://localhost:3000/students`, student academic records at `http://localhost:3000/academic-records`, teacher/employee management at `http://localhost:3000/employees`, and attendance marking/reports at `http://localhost:3000/attendance`. The Flutter app remains a readiness scaffold, HTTPS deployment is not configured, and the Android APK build is not verified. Browser verification coverage and remaining limitations are recorded in the implementation checklist. Do not expose this development configuration to the internet.
 
 ## Existing learning material
 
