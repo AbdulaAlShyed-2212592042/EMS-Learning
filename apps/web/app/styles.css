@@ -1,6 +1,14 @@
+@font-face {
+  font-family: "Noto Sans Bengali";
+  src: url("/fonts/NotoSansBengali[wdth,wght].ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
-  font-family: Arial, sans-serif;
+  font-family: "Noto Sans Bengali", Arial, sans-serif;
   color: #172b24;
   background: #f3f7f5;
 }
@@ -12,6 +20,57 @@
 body {
   min-width: 320px;
   margin: 0;
+  line-height: 1.55;
+}
+
+.app-shell-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.75rem max(1rem, calc((100% - 1200px) / 2));
+  border-bottom: 1px solid #dce8e2;
+  background: #fff;
+}
+
+.app-shell-brand {
+  color: #176b52;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.app-shell-nav {
+  display: flex;
+  flex: 1 1 30rem;
+  flex-wrap: wrap;
+  gap: 0.45rem 1rem;
+}
+
+.app-shell-nav a {
+  color: #176b52;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.locale-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #334d42;
+  font-weight: 700;
+}
+
+.locale-picker select {
+  width: auto;
+  min-width: 7rem;
+  margin: 0;
+}
+
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
 }
 
 .page {
@@ -680,6 +739,19 @@ textarea {
 }
 
 @media (max-width: 700px) {
+  .app-shell-header {
+    align-items: flex-start;
+  }
+
+  .app-shell-nav {
+    flex-basis: 100%;
+    order: 2;
+  }
+
+  .locale-picker {
+    margin-left: auto;
+  }
+
   .student-topbar,
   .section-heading {
     align-items: flex-start;

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale } from "../../lib/i18n";
 
 interface Membership {
   status: string;
@@ -262,16 +263,13 @@ function toOptionalMinorUnits(value: FormDataEntryValue | null): number {
   return Math.round(amount * 100);
 }
 
-function formatMoney(minor: number): string {
-  return new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" }).format(minor / 100);
-}
-
 function localToday(): string {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
 export default function FinanceManagement() {
+  const { t, translateMessage, formatDate, formatNumber, formatMoney } = useLocale();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [institutionId, setInstitutionId] = useState("");
   const [categories, setCategories] = useState<FeeCategory[]>([]);

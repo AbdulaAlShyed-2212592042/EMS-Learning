@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useLocale } from "../../lib/i18n";
 
 interface Membership {
   id: string;
@@ -256,14 +257,16 @@ function formString(data: FormData, name: string): string {
 }
 
 function ApiError({ children }: { children: string }) {
+  const { translateMessage } = useLocale();
   return (
     <p className="student-alert student-alert-error" role="alert">
-      {children}
+      {translateMessage(children)}
     </p>
   );
 }
 
 export default function StudentManagement() {
+  const { t, translateMessage, formatDate, formatNumber } = useLocale();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [institutionId, setInstitutionId] = useState("");
   const [academic, setAcademic] = useState<AcademicStructure>(emptyAcademicStructure);

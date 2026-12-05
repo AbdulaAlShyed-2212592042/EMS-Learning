@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale } from "../../lib/i18n";
 
 interface Membership {
   id: string;
@@ -197,10 +198,12 @@ function stringValue(data: FormData, key: string): string {
 }
 
 function ApiError({ children }: { children: string }) {
-  return <p className="student-alert student-alert-error" role="alert">{children}</p>;
+  const { translateMessage } = useLocale();
+  return <p className="student-alert student-alert-error" role="alert">{translateMessage(children)}</p>;
 }
 
 export default function EmployeeManagement() {
+  const { t, translateMessage, formatDate } = useLocale();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [institutionId, setInstitutionId] = useState("");
   const [employees, setEmployees] = useState<Employee[]>([]);

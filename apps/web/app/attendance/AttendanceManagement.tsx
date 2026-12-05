@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale } from "../../lib/i18n";
 
 interface Membership {
   status: string;
@@ -124,6 +125,7 @@ function statusOptions() {
 }
 
 export default function AttendanceManagement() {
+  const { t, translateMessage, formatDate, formatNumber } = useLocale();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [institutionId, setInstitutionId] = useState("");
   const [structure, setStructure] = useState<AcademicStructure>({ sessions: [], classes: [] });

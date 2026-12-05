@@ -65,6 +65,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
     Accept: request.headers.get("accept") ?? "application/json",
     Authorization: `Bearer ${token}`,
   });
+  const locale = request.cookies.get("ems_locale")?.value;
+  if (locale === "en" || locale === "bn") {
+    headers.set("Accept-Language", locale);
+  }
   const institutionId = request.headers.get("x-institution-id") ?? tenantFromQuery;
   if (institutionId) {
     headers.set("X-Institution-ID", institutionId);

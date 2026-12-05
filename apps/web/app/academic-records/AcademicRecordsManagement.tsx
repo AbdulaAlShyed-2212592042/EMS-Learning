@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import { useLocale } from "../../lib/i18n";
 
 interface ApiEnvelope<T> {
   data: T;
@@ -194,6 +195,7 @@ function csvCell(value: unknown): string {
 }
 
 export default function AcademicRecordsManagement() {
+  const { t, translateMessage, formatDate, formatNumber, formatMoney } = useLocale();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [institutionId, setInstitutionId] = useState("");
   const [loading, setLoading] = useState(true);
