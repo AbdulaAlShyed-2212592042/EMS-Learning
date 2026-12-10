@@ -1,6 +1,6 @@
-# Authentication, Tenancy, Academic, Student, Employee, Attendance, and Finance APIs
+# Authentication, Tenancy, Academic, Student, Employee, Attendance, Finance, Library, Transport, and Certificate APIs
 
-This contract documents the implemented identity/onboarding, academic structure, student-management, student progression/academic-record, teacher/employee, attendance, and initial finance APIs. Exams, payroll, and other EMS modules are not described as implemented.
+This contract documents the implemented identity/onboarding, academic structure, student-management, student progression/academic-record, teacher/employee, attendance, fee/payment, account-ledger, library, transport, and student-certificate APIs. Payroll and other EMS modules are not described as implemented.
 
 ## Setup
 
@@ -67,7 +67,7 @@ The Next.js browser app does not expose Sanctum tokens to client-side JavaScript
 
 - `POST /api/auth/login` forwards credentials to Laravel and stores the returned token in an `HttpOnly`, `SameSite=Lax` cookie. The browser receives the user summary and expiry, not the token.
 - `POST /api/auth/logout` revokes the current Laravel token before clearing the cookie.
-- `/api/ems/*` is a same-origin, no-store proxy for allowlisted authentication, academic, student, and employee API paths. It supplies the bearer token server-side and forwards `X-Institution-ID` for tenant operations.
+- `/api/ems/*` is a same-origin, no-store proxy for allowlisted authentication, academic, student, employee, attendance, classroom, finance, library, transport, and certificate API paths. It supplies the bearer token server-side and forwards `X-Institution-ID` for tenant operations.
 - Browser UI requests use this proxy. The Laravel API remains the authorization boundary; the proxy does not replace tenant or permission checks.
 
 The cookie is marked `Secure` in production. HTTPS deployment, explicit CSRF defenses, and authenticated browser end-to-end testing are still required before production.
@@ -190,7 +190,7 @@ Academic session, class, and section records support validated updates; class/se
 
 Branches, academic calendars/holidays, and cross-institution transfer are not implemented. Student progression, previous-school records, scholarships, and basic print-card support have been added but are awaiting migration/test/browser verification.
 
-Built-in institution roles are `institution_admin`, `accountant`, `teacher`, `student`, and `parent`. The registration flow assigns `institution_admin`; role/member invitation and self-service assignment workflows are not implemented yet.
+Built-in institution roles are `institution_admin`, `accountant`, `teacher`, `student`, `parent`, and `librarian`. The registration flow assigns `institution_admin`; role/member invitation and self-service assignment workflows are not implemented yet.
 
 ## Teacher and employee management
 
@@ -241,10 +241,17 @@ The Next.js `/attendance` screen supports marking/editing student and employee a
 
 ## Finance management
 
-Finance endpoints are under `/api/v1/finance`, require an active authenticated institution membership, and resolve records only within that institution. Reads require `finance.ledger.read`; category, assignment, invoice, and payment submission requires `finance.write`; payment decisions require `finance.payments.verify`; refund requests and decisions use `finance.refunds.request` and `finance.refunds.approve`; invoice adjustments and receipt cancellation require `finance.adjust`. Institution Admin has these permissions; Accountant receives the finance-specific permissions. Student and Parent do not receive ledger access because secure self-only guardian/student finance linking is not implemented.
+Finance endpoints are under `/api/v1/finance`, require an active authenticated institution membership, and resolve records only within that institution. Reads require `finance.ledger.read`; account, transaction, transfer, category, assignment, invoice, and payment submission requires `finance.write`; posted-ledger reversals, invoice adjustments, and receipt cancellation require `finance.adjust`; payment decisions require `finance.payments.verify`; refund requests and decisions use `finance.refunds.request` and `finance.refunds.approve`. Institution Admin has these permissions; Accountant receives the finance-specific permissions. Student and Parent do not receive ledger access because secure self-only guardian/student finance linking is not implemented.
 
 | Method | Path | Permission | Purpose |
 |---|---|---|---|
+| `GET`, `POST`, `PATCH` | `/finance/accounts[/{account}]` | `finance.ledger.read`, `finance.write` | List/create tenant accounts and update account name/reference/active state; `account_type` is `bank`, `cash`, `income`, `expense`, or `equity` |
+| `GET`, `POST` | `/finance/transactions` | `finance.ledger.read`, `finance.write` | List posted ledger lines or post `income`, `expense`, and `opening_balance` entries |
+| `POST` | `/finance/transfers` | `finance.write` | Atomically transfer an amount between two active bank/cash accounts; source balance cannot go negative |
+| `POST` | `/finance/transactions/{transaction}/reverse` | `finance.adjust` | Post an audited, immutable opposite-side transaction with a required reason; a transaction can be reversed once |
+| `GET` | `/finance/cashbook` | `finance.ledger.read` | Read one account's date-filtered postings and running/closing balance |
+| `GET` | `/finance/ledger-reports` | `finance.ledger.read` | Report net daily or monthly income and expense for an optional date range |
+| `GET` | `/finance/ledger-export.csv` | `finance.ledger.read` | Export date-filtered double-entry lines as formula-safe CSV |
 | `GET`, `POST` | `/finance/categories` | `finance.ledger.read`, `finance.write` | List/create monthly or one-off BDT categories and due/grace/late-fee rules |
 | `GET`, `POST` | `/finance/assignments` | `finance.ledger.read`, `finance.write` | List/create student- or class-targeted fee assignments |
 | `POST` | `/finance/assignments/{assignment}/issue` | `finance.write` | Issue a one-off invoice for an assignment |
@@ -258,9 +265,11 @@ Finance endpoints are under `/api/v1/finance`, require an active authenticated i
 | `POST` | `/finance/refunds/{refund}/approve`, `/reject` | `finance.refunds.approve` | Independently decide refunds; approved refunds reverse allocations |
 | `GET` | `/finance/reports`, `/finance/students`, `/finance/classes` | `finance.ledger.read` | Finance totals and tenant-scoped assignment lookups |
 
+Ledger monetary amounts are positive integer minor units in BDT. Income debits a bank/cash account and credits an income account; expense debits an expense account and credits bank/cash; opening balances debit bank/cash and credit equity. Each posted transaction must have exactly two equal postings, enforced at post time by PostgreSQL constraints/triggers and service validation. Posted headers and posting lines cannot be updated or deleted; corrections use a linked reversal transaction. An account requires a distinct counterpart account of the matching type. References are optional strings of up to 120 characters. Account balance and cashbook totals are derived from posted debit/credit lines. Ledger filters use `from_date`/`to_date` (`YYYY-MM-DD`); report `group_by` is `daily` (default) or `monthly`. No banking, gateway, or payment-provider integration is implemented.
+
 Payment allocation applies eligible selected invoices first, then oldest due balances; any surplus becomes student credit. Approved scholarships and available credit reduce eligible invoice balances. Late fees are a single fixed charge per invoice. The monthly invoice generator runs on day 1 and the late-fee command runs daily; deployment must run Laravel's scheduler. Unpaid invoices do not block attendance or exams.
 
-Manual payment workflows only are implemented. No gateway/provider callback, settlement/reconciliation, receipt PDF/bilingual rendering, payment notification, or parent self-service is claimed. Provider selection and sandbox credentials are still required for live payment acceptance. The `/finance` Next.js workspace uses the authenticated EMS API proxy; browser acceptance of finance workflows remains pending.
+Manual payment workflows only are implemented. No gateway/provider callback, settlement/reconciliation, receipt PDF/bilingual rendering, payment notification, or parent self-service is claimed. Provider selection and sandbox credentials are still required for live payment acceptance. Fee-payment verification remains separate from the general ledger: no cash/bank destination is selected on those older payment records, so they are not silently posted or inferred into account balances. The `/finance` Next.js workspace uses the authenticated EMS API proxy and now exposes accounts, posting, transfer, monthly summary, transaction, and CSV export actions through the ledger API.
 
 ## Classroom routines and homework
 
@@ -300,6 +309,59 @@ Tenant-scoped notice endpoints provide database-backed institution announcements
 | `POST` | `/notices/{notice}/read` | `notices.read` |
 
 Notices support all/student/parent/teacher/employee/staff audiences, normal/important/emergency priority, draft/published/archived status, publication and expiry timestamps, and read delivery state. External SMS, push, email and WhatsApp delivery are not implemented and require approved providers and credentials.
+
+## Library management
+
+Library APIs are tenant-scoped under `/api/v1/library`. Reads require `library.read`; catalog, card, issue, return, and card-status changes require `library.manage`. Institution Admin has both permissions. The least-privilege Librarian role is provisioned with these permissions; other built-in roles do not receive library access by default.
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET`, `POST` | `/library/categories` | `library.read`, `library.manage` | List or create a tenant-scoped book category |
+| `GET`, `POST` | `/library/books` | `library.read`, `library.manage` | List catalog/stock or create a book and its individual copies |
+| `GET` | `/library/students` | `library.read` | List admitted students for card issuance |
+| `GET`, `POST`, `PATCH` | `/library/cards[/{card-public-ulid}]` | `library.read`, `library.manage` | List/create cards or activate, suspend, or expire a card |
+| `GET`, `POST` | `/library/issues` | `library.read`, `library.manage` | List immutable issue history or issue an available copy to a valid card |
+| `POST` | `/library/issues/{issue-public-ulid}/return` | `library.manage` | Return an active issue, restore stock, and assess an overdue fine once |
+
+Category/book names, copy numbers, ISBNs, student/card references, issues, and fines are tenant constrained. Composite foreign keys bind each card to its student, each book copy to its book, and each issue's card/student/book/copy to the same institution and correct parent. ULIDs are used for public API identifiers. Each issue records the due date and the per-day fine rate as an immutable snapshot. The database allows only one active issue per copy; service transactions lock the card, copy, and stock row. Cards must be active, not expired, and belong to an admitted student to borrow. Suspended/expired cards cannot issue new loans, but their existing loans can still be returned.
+
+Return is one-time: the issue history row can only receive its first `returned_at`; other issue fields and deletes are blocked by a PostgreSQL trigger. On overdue return, the service calculates calendar days late, stores one outstanding fine in integer minor units, and appends fine/return audit events in the same transaction. A unique fine-per-issue constraint plus the one-time return prevents duplicate charging. Fine payment, reversal, and waiver workflows are not implemented; no external provider is fabricated. The `/library` Next.js workspace is connected through the authenticated proxy and supports catalog, card, issue, return, stock, and fine history workflows.
+
+## Transport management
+
+Transport APIs are tenant-scoped under `/api/v1/transport`. Reads require `transport.read`; configuration and assignments require `transport.manage`. Institution Admin has both permissions. The Transport Coordinator built-in role is provisioned with only institution-read and transport permissions; the Accountant role can read transport data but cannot change it.
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET`, `POST` | `/transport/vehicles` | `transport.read`, `transport.manage` | List or register vehicles with positive seating capacity and tenant-unique registration |
+| `GET`, `POST` | `/transport/drivers` | `transport.read`, `transport.manage` | List or register drivers with tenant-unique license numbers and a future expiry date |
+| `GET`, `POST` | `/transport/routes` | `transport.read`, `transport.manage` | List or create routes with an active vehicle, currently licensed driver, and ordered unique stops |
+| `GET` | `/transport/students` | `transport.read` | List admitted students eligible for assignment |
+| `GET`, `POST` | `/transport/assignments` | `transport.read`, `transport.manage` | List or assign an admitted student to a route stop |
+| `GET`, `POST` | `/transport/fees` | `transport.read`, `transport.manage` | List or configure a BDT transport fee in integer poisha |
+| `GET`, `POST` | `/transport/fee-assignments` | `transport.read`, `transport.manage` | List or record a one-time fee configuration assignment for a routed student |
+
+Vehicle, driver, route, stop, student assignment, and fee configuration records use public ULIDs and tenant-aware composite foreign keys. A route is bound to a vehicle and driver from the same institution; route creation and student assignment require active vehicle/route/driver status and a currently valid driver license. Capacity is enforced transactionally when students are assigned. Stop order and case-insensitive route-local stop names are unique. A student's active route assignment is unique per institution, and the selected stop must belong to the selected route. Student and fee records are hidden across tenant boundaries.
+
+Transport fee configuration and assignment are explicitly separate from the finance module: these endpoints do not create an invoice, payment, receipt, ledger transaction, or payment-provider request. No live GPS, tracking, or external transport provider is integrated. The `/transport` Next.js workspace uses the authenticated proxy and Bengali UI translations; it does not seed or display fabricated vehicle or driver data.
+
+## Student certificates
+
+Certificate routes require an active tenant membership and use the `certificates.read` or `certificates.manage` permission. Institution Admin is provisioned with both. Every read and lookup is scoped to the resolved institution; public record IDs are ULIDs. Templates support `transfer`, `character`, `testimonial`, and `custom` types. Template text is plain text and may use `{{student_name}}`, `{{student_name_bn}}`, `{{student_number}}`, `{{certificate_number}}`, `{{issue_date}}`, and `{{custom_text}}` placeholders.
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| `GET` | `/certificates/students` | `certificates.read` | List same-tenant admitted or withdrawn students available for certificate issuance |
+| `GET`, `POST` | `/certificates/templates` | `certificates.read`, `certificates.manage` | List or create a certificate template |
+| `PATCH` | `/certificates/templates/{template-public-ulid}` | `certificates.manage` | Update template content or deactivate/reactivate it; no delete operation exists |
+| `GET` | `/certificates` | `certificates.read` | List tenant-issued certificates and their stored snapshots |
+| `POST` | `/certificates/issue` | `certificates.manage` | Issue a certificate for a same-tenant student and active same-tenant template |
+| `POST` | `/certificates/{certificate-public-ulid}/revoke` | `certificates.manage` | Record a required reason and revoke an issued certificate without deleting or rewriting its snapshot |
+| `GET` | `/certificates/{certificate-public-ulid}/pdf` | `certificates.read` | Download a print-ready server-generated PDF using DomPDF |
+
+Issuance requires a unique tenant certificate number and a non-future issue date. The database enforces tenant-matched student/template foreign keys, case-insensitive tenant uniqueness for certificate numbers and template names, type/status constraints, immutable issued fields and snapshots, and no deletion of issued certificates. Revocation is the only post-issue state transition; revocation metadata cannot be changed after it is recorded. Issue, revoke, template-change, and PDF-print operations create audit events. The printable snapshot contains the institution/student/template details and resolved text as they existed at issuance. It has no signer identity, signature credential, or invented official authority. PDF support is present in the API dependency; authenticated browser acceptance and environment execution remain subject to the verification record below.
+
+The connected `/certificates` Next.js workspace uses the authenticated proxy and Bengali translations. It provides template creation/activation, issuance, history, revocation, and PDF links; the browser currently exposes management controls only to the built-in Institution Admin role, while Laravel permissions remain authoritative.
 
 ## Platform institution approval
 
@@ -343,6 +405,16 @@ The command requires the seeded platform role and records the grant in the audit
 
 ## Verification and limitations
 
-Latest verification in the development Docker environment: migrations 1–19 report applied; full Laravel suite **56 tests / 981 assertions passed**; frontend TypeScript check and Next.js production build passed. Finance feature tests passed **6 tests / 139 assertions**, including tenant/RBAC denial, payment idempotency and allocation, refund reversals, duplicate assignment/invoice behavior, and transaction rollback on receipt failure. Finance-authenticated browser acceptance and isolated migration 19 rollback/reapply remain untested. The historical Student Progression browser security verification is recorded in `docs/IMPLEMENTATION_CHECKLIST.md`.
+Prior verification on 2026-12-05 in the development Docker environment: migrations 1–19 reported applied; full Laravel suite **56 tests / 981 assertions passed**; frontend TypeScript check and Next.js production build passed. Finance feature tests passed **6 tests / 139 assertions**, including tenant/RBAC denial, payment idempotency and allocation, refund reversals, duplicate assignment/invoice behavior, and transaction rollback on receipt failure. Finance-authenticated browser acceptance and isolated migration 19 rollback/reapply remained untested. The accounts-ledger feature tests were added on 2026-12-08 but could not be executed because PHP/Composer are unavailable and the Docker engine was not running. `git diff --check` and workspace diagnostics pass. The historical Student Progression browser security verification is recorded in `docs/IMPLEMENTATION_CHECKLIST.md`.
+
+On 2026-12-08, migrations 26 and 27 were applied to the development database. Migration 26 passed 2 focused ledger tests / 58 assertions. Library migration 27 was applied and rolled back/reapplied in an isolated PostgreSQL database and also applied to development. Focused library feature tests passed (**3 tests / 32 assertions**), including tenant isolation, RBAC, copy availability, suspended-card denial, overdue fine calculation, one-time return behavior, stock restoration, audit events, and immutable issue history. The running Compose web/API stack returned HTTP 200 for `/finance` and `/library`, and the full web `tsc --noEmit` check passed. Authenticated browser acceptance remains pending.
+
+On 2026-12-08, certificate migration 29 was applied, rolled back, and reapplied in an isolated PostgreSQL database, then applied to development after focused verification. The certificate feature suite passes (**4 tests / 47 assertions**), including tenant isolation for students/templates/certificates, pending-student denial, permission denial, case-insensitive certificate-number uniqueness, immutable issue snapshots, blocked update/deletion, audited revocation, and generated PDF output. Changed PHP files pass `php -l`; web `tsc --noEmit` passes; API route listing and `/certificates` HTTP 200 smoke checks pass. No authenticated browser workflow was performed.
 
 This is not a production deployment: HTTPS and explicit CSRF defenses, password recovery, two-factor authentication, invitation delivery, member/role administration, authenticated browser end-to-end tests, and authorization for future product modules remain outstanding.
+
+## Inventory API (Section 15)
+
+The authenticated, tenant-resolved `/api/v1/inventory` endpoints list/create suppliers and categories, list/create items, list/record purchases, list stock movements, issue stock, adjust counted stock, and reverse a movement. Reads require `inventory.read`; all writes require `inventory.manage`. Resource references use public ULIDs and are resolved only within the active institution. Composite foreign keys independently enforce tenant-consistent category, supplier, purchase, item, and reversal references.
+
+Purchases require one or more distinct item lines with positive integer quantities and costs in integer minor currency units; a supplier is optional and must be an existing active tenant supplier when supplied. Purchase receipt, stock issuance, signed adjustment, and one-time movement reversal are transactional and audited. Insufficient stock returns a conflict rather than allowing a negative balance. Movement history is immutable in PostgreSQL; corrections append linked reversals. These endpoints do not create finance ledger transactions, invoices, or payments.

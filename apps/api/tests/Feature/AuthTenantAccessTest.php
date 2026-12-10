@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditEvent;
+use App\Models\AcademicYear;
 use App\Models\Institution;
 use App\Models\Membership;
 use App\Models\Role;
@@ -14,10 +15,12 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use LogicException;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 final class AuthTenantAccessTest extends TestCase
@@ -179,6 +182,152 @@ final class AuthTenantAccessTest extends TestCase
         ]);
     }
 
+    public function test_institution_settings_are_tenant_scoped_and_audited(): void
+    {
+        $registration = $this->registerInstitution('Settings School', 'settings-admin@example.test');
+        $institution = Institution::query()->where('public_id', $registration['institution_id'])->firstOrFail();
+        $institution->update(['status' => 'active']);
+        $admin = User::query()->where('email', 'settings-admin@example.test')->firstOrFail();
+        $token = $admin->createToken('settings-test')->plainTextToken;
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->getJson('/api/v1/institution/settings')
+            ->assertOk()
+            ->assertJsonPath('data.locale', 'en')
+            ->assertJsonPath('data.date_format', 'd-m-Y')
+            ->assertJsonPath('data.timezone', 'Asia/Dhaka')
+            ->assertJsonPath('data.currency', 'BDT');
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->patchJson('/api/v1/institution/settings', [
+                'locale' => 'bn',
+                'date_format' => 'Y-m-d',
+                'timezone' => 'Asia/Dhaka',
+                'receipt_footer' => 'Thank you',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.locale', 'bn')
+            ->assertJsonPath('data.date_format', 'Y-m-d')
+            ->assertJsonPath('data.receipt_footer', 'Thank you');
+
+        $this->assertDatabaseHas('institution_settings', [
+            'institution_id' => $institution->id,
+            'locale' => 'bn',
+            'date_format' => 'Y-m-d',
+            'currency' => 'BDT',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'institution_id' => $institution->id,
+            'action' => 'institution.settings_updated',
+        ]);
+    }
+
+    public function test_institution_logo_is_validated_private_and_tenant_scoped(): void
+    {
+        Storage::fake('private');
+        $registration = $this->registerInstitution('Logo School', 'logo-admin@example.test');
+        $institution = Institution::query()->where('public_id', $registration['institution_id'])->firstOrFail();
+        $institution->update(['status' => 'active']);
+        $admin = User::query()->where('email', 'logo-admin@example.test')->firstOrFail();
+        $token = $admin->createToken('logo-test')->plainTextToken;
+
+        $logo = UploadedFile::fake()->createWithContent(
+            'school-logo.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'),
+        );
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->post('/api/v1/institution/logo', ['logo' => $logo])
+            ->assertOk()
+            ->assertJsonPath('data.logo_available', true);
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->get('/api/v1/institution/logo')
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->post('/api/v1/institution/logo', [
+                'logo' => UploadedFile::fake()->createWithContent('unsafe.php', '<?php echo "bad";'),
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('logo');
+
+        $this->assertDatabaseHas('institutions', [
+            'id' => $institution->id,
+            'logo_original_name' => 'school-logo.png',
+        ]);
+        $this->assertDatabaseHas('audit_events', [
+            'institution_id' => $institution->id,
+            'action' => 'institution.logo_uploaded',
+        ]);
+    }
+
+    public function test_branches_and_academic_calendar_are_tenant_scoped(): void
+    {
+        $registration = $this->registerInstitution('Branch Campus School', 'branch-admin@example.test');
+        $institution = Institution::query()->where('public_id', $registration['institution_id'])->firstOrFail();
+        $institution->update(['status' => 'active']);
+        $admin = User::query()->where('email', 'branch-admin@example.test')->firstOrFail();
+        $token = $admin->createToken('branch-test')->plainTextToken;
+
+        $branch = $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->postJson('/api/v1/institution/branches', [
+                'name' => 'Dhaka Campus',
+                'code' => 'DK-01',
+                'address' => 'Dhaka',
+                'phone' => '01700000000',
+                'email' => 'dhaka@example.test',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.name', 'Dhaka Campus')
+            ->json('data');
+
+        $year = AcademicYear::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $institution->id,
+            'name' => '2026-2027',
+            'starts_on' => '2026-01-01',
+            'ends_on' => '2026-12-31',
+            'status' => 'active',
+        ]);
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->postJson('/api/v1/institution/academic-calendar', [
+                'academic_year_public_id' => $year->public_id,
+                'title' => 'Eid holiday',
+                'title_bn' => 'ঈদ বন্ধ',
+                'starts_on' => '2026-03-20',
+                'ends_on' => '2026-03-22',
+                'category' => 'holiday',
+                'status' => 'published',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.title', 'Eid holiday');
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->getJson('/api/v1/institution/branches-calendar')
+            ->assertOk()
+            ->assertJsonPath('data.branches.0.name', 'Dhaka Campus')
+            ->assertJsonPath('data.holidays.0.title', 'Eid holiday');
+
+        $this->assertDatabaseHas('institution_branches', [
+            'institution_id' => $institution->id,
+            'public_id' => $branch['id'],
+        ]);
+        $this->assertDatabaseHas('academic_calendar_holidays', [
+            'institution_id' => $institution->id,
+            'title' => 'Eid holiday',
+        ]);
+    }
+
     public function test_tenant_header_cannot_read_or_change_another_institution(): void
     {
         $first = $this->registerInstitution('First Institution', 'first@example.test');
@@ -207,6 +356,15 @@ final class AuthTenantAccessTest extends TestCase
             ->getJson('/api/v1/institution')
             ->assertOk()
             ->assertJsonPath('data.name', 'Updated First Institution');
+        $this->withToken($tokenA)
+            ->withHeader('X-Institution-ID', $institutionA->public_id)
+            ->getJson('/api/v1/institution/dashboard')
+            ->assertOk()
+            ->assertJsonPath('data.institution.name', 'Updated First Institution')
+            ->assertJsonPath('data.counts.students', 0)
+            ->assertJsonPath('data.counts.employees', 0)
+            ->assertJsonPath('data.attendance_today.students.total', 0)
+            ->assertJsonPath('data.finance.currency', 'BDT');
 
         $this->withToken($tokenA)
             ->withHeader('X-Institution-ID', $institutionB->public_id)

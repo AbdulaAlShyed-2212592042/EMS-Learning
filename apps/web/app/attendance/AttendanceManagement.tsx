@@ -377,6 +377,43 @@ export default function AttendanceManagement() {
     }
   }
 
+  async function downloadReport(format: "pdf" | "xlsx") {
+    if (!institutionId) return;
+    const params = new URLSearchParams({
+      institution_id: institutionId,
+      scope,
+      from: reportFrom,
+      to: reportTo,
+    });
+    if (scope === "student") {
+      if (sessionId) params.set("academic_session_id", sessionId);
+      if (classId) params.set("class_id", classId);
+      if (sectionId) params.set("section_id", sectionId);
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/ems/attendance/reports/export.${format}?${params}`, {
+        headers: { Accept: format === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        throw new Error(`Attendance ${format.toUpperCase()} export failed.`);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `ems-attendance-${scope}-${reportFrom}-${reportTo}.${format}`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Attendance export failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function setStatus(personId: string, status: AttendanceStatus | "") {
     if (scope === "student") {
       setStudentRows((rows) => rows.map((row) => row.student_id === personId
@@ -592,6 +629,8 @@ export default function AttendanceManagement() {
                     <p>{t("Reports include attendance records and a paginated list of recorded absences.")}</p>
                   </div>
                   <button className="button-secondary" onClick={() => window.print()} type="button">{t("Print report")}</button>
+                  <button className="button-secondary" disabled={!report || busy} onClick={() => void downloadReport("pdf")} type="button">{t("Download PDF")}</button>
+                  <button className="button-secondary" disabled={!report || busy} onClick={() => void downloadReport("xlsx")} type="button">{t("Download XLSX")}</button>
                 </div>
                 <div className="attendance-report-controls">
                   <label>{t("From")}<input onChange={(event) => setReportFrom(event.target.value)} type="date" value={reportFrom} /></label>

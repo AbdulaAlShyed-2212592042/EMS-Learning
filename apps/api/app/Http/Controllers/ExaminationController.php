@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Institution;
 use App\Services\ExaminationService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -148,6 +150,21 @@ final class ExaminationController
     {
         $filters = $request->validate(['per_page' => ['nullable', 'integer', 'between:1,100']]);
         return response()->json(['data' => $service->eligibleMarks($this->institution($request), $request->user(), $examination, $subject, $filters)]);
+    }
+
+    public function markSheetPdf(Request $request, string $examination, string $subject, ExaminationService $service): Response
+    {
+        $institution = $this->institution($request);
+        $sheet = $service->markSheet($institution, $request->user(), $examination, $subject);
+
+        return Pdf::loadView('examinations.mark-sheet', [
+            'institution' => $institution,
+            'sheet' => $sheet,
+            'generatedAt' => now(),
+        ])
+            ->setPaper('a4')
+            ->setOptions(['defaultFont' => 'DejaVu Sans', 'isRemoteEnabled' => false])
+            ->download('mark-sheet-'.$examination.'-'.$subject.'.pdf');
     }
 
     public function saveMarks(Request $request, string $examination, string $subject, ExaminationService $service): JsonResponse

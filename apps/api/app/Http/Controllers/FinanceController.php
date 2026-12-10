@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Institution;
+use App\Services\FinanceLedgerService;
 use App\Services\FinanceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,193 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class FinanceController
 {
+    public function accounts(Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        return response()->json(['data' => $ledger->accounts($this->institution($request))]);
+    }
+
+    public function storeAccount(Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        $data = $request->validate([
+            'account_type' => ['required', Rule::in(['bank', 'cash', 'income', 'expense', 'equity'])],
+            'name' => ['required', 'string', 'max:160'],
+            'reference' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        return response()->json([
+            'data' => $ledger->createAccount(
+                $this->institution($request),
+                $request->user(),
+                $data,
+                $request,
+            ),
+        ], 201);
+    }
+
+    public function updateAccount(string $account, Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:160'],
+            'reference' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'is_active' => ['sometimes', 'required', 'integer', Rule::in([0, 1])],
+        ]);
+        if ($data === []) {
+            throw ValidationException::withMessages([
+                'account' => 'At least one account field must be provided.',
+            ]);
+        }
+
+        return response()->json([
+            'data' => $ledger->updateAccount(
+                $this->institution($request),
+                $request->user(),
+                $account,
+                $data,
+                $request,
+            ),
+        ]);
+    }
+
+    public function transactions(Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        $filters = $request->validate([
+            'from_date' => ['nullable', 'date_format:Y-m-d'],
+            'to_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from_date'],
+            'account_public_id' => ['nullable', 'string', 'size:26'],
+            'transaction_type' => ['nullable', Rule::in(['income', 'expense', 'opening_balance', 'transfer', 'reversal'])],
+        ]);
+
+        return response()->json(['data' => $ledger->transactions($this->institution($request), $filters)]);
+    }
+
+    public function storeLedgerEntry(Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        $data = $request->validate([
+            'transaction_type' => ['required', Rule::in(['income', 'expense', 'opening_balance'])],
+            'account_public_id' => ['required', 'string', 'size:26'],
+            'counterpart_account_public_id' => ['required', 'string', 'size:26'],
+            'amount_minor' => ['required', 'integer', 'min:1'],
+            'occurred_on' => ['required', 'date_format:Y-m-d'],
+            'reference' => ['nullable', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        return response()->json([
+            'data' => $ledger->recordEntry(
+                $this->institution($request),
+                $request->user(),
+                $data,
+                $request,
+            ),
+        ], 201);
+    }
+
+    public function storeTransfer(Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        $data = $request->validate([
+            'from_account_public_id' => ['required', 'string', 'size:26'],
+            'to_account_public_id' => ['required', 'string', 'size:26', 'different:from_account_public_id'],
+            'amount_minor' => ['required', 'integer', 'min:1'],
+            'occurred_on' => ['required', 'date_format:Y-m-d'],
+            'reference' => ['nullable', 'string', 'max:120'],
+            'description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        return response()->json([
+            'data' => $ledger->transfer(
+                $this->institution($request),
+                $request->user(),
+                $data,
+                $request,
+            ),
+        ], 201);
+    }
+
+    public function reverseLedgerEntry(string $transaction, Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+
+        return response()->json([
+            'data' => $ledger->reverse(
+                $this->institution($request),
+                $request->user(),
+                $transaction,
+                $data['reason'],
+                $request,
+            ),
+        ], 201);
+    }
+
+    public function cashbook(Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        $filters = $request->validate([
+            'account_public_id' => ['required', 'string', 'size:26'],
+            'from_date' => ['nullable', 'date_format:Y-m-d'],
+            'to_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from_date'],
+        ]);
+
+        return response()->json($ledger->cashbook($this->institution($request), $filters));
+    }
+
+    public function ledgerReports(Request $request, FinanceLedgerService $ledger): JsonResponse
+    {
+        $filters = $request->validate([
+            'from_date' => ['nullable', 'date_format:Y-m-d'],
+            'to_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from_date'],
+            'group_by' => ['nullable', Rule::in(['daily', 'monthly'])],
+        ]);
+
+        return response()->json(['data' => $ledger->report($this->institution($request), $filters)]);
+    }
+
+    public function exportLedger(Request $request, FinanceLedgerService $ledger): StreamedResponse
+    {
+        $filters = $request->validate([
+            'from_date' => ['nullable', 'date_format:Y-m-d'],
+            'to_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from_date'],
+            'account_public_id' => ['nullable', 'string', 'size:26'],
+        ]);
+        $rows = $ledger->exportRows($this->institution($request), $filters);
+        $filename = 'finance-ledger-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(static function () use ($rows): void {
+            $output = fopen('php://output', 'w');
+            if ($output === false) {
+                throw new \RuntimeException('Could not open the finance ledger export stream.');
+            }
+
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, [
+                'Date',
+                'Transaction ID',
+                'Type',
+                'Reference',
+                'Description',
+                'Account',
+                'Debit (minor)',
+                'Credit (minor)',
+                'Status',
+            ]);
+            foreach ($rows as $row) {
+                fputcsv($output, array_map(
+                    static fn (mixed $value): string => self::csvCell((string) ($value ?? '')),
+                    [
+                        $row->occurred_on,
+                        $row->public_id,
+                        $row->transaction_type,
+                        $row->reference,
+                        $row->description,
+                        $row->account_name,
+                        $row->debit_minor,
+                        $row->credit_minor,
+                        'posted',
+                    ],
+                ));
+            }
+            fclose($output);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
     public function categories(Request $request, FinanceService $finance): JsonResponse
     {
         return response()->json(['data' => $finance->categories($this->institution($request))]);

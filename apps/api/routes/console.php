@@ -3,6 +3,7 @@
 use App\Models\AuditEvent;
 use App\Models\Role;
 use App\Models\Institution;
+use App\Models\InstitutionSubscription;
 use App\Models\User;
 use App\Services\FinanceService;
 use Carbon\CarbonImmutable;
@@ -71,5 +72,60 @@ Artisan::command('finance:apply-late-fees', function (FinanceService $finance): 
     return Command::SUCCESS;
 })->purpose('Apply each eligible fixed late fee once');
 
+Artisan::command('subscriptions:update-states', function (): int {
+    $today = CarbonImmutable::today();
+    $changed = 0;
+
+    foreach (InstitutionSubscription::query()->with(['institution', 'plan'])->cursor() as $subscription) {
+        $originalStatus = $subscription->status;
+        $originalReadOnly = $subscription->read_only;
+        $graceEndsOn = $subscription->grace_ends_on;
+
+        if (in_array($subscription->status, ['trial', 'active'], true)
+            && $subscription->ends_on !== null
+            && $subscription->ends_on->lt($today)) {
+            if ($graceEndsOn === null) {
+                $graceDays = $subscription->plan?->grace_days ?? 7;
+                $graceEndsOn = $subscription->ends_on->copy()->addDays($graceDays);
+                $subscription->grace_ends_on = $graceEndsOn;
+            }
+            $subscription->status = $today->lte($graceEndsOn) ? 'grace' : 'expired';
+            $subscription->read_only = $subscription->status === 'expired';
+        } elseif ($subscription->status === 'grace'
+            && $subscription->grace_ends_on !== null
+            && $subscription->grace_ends_on->lt($today)) {
+            $subscription->status = 'expired';
+            $subscription->read_only = true;
+        } elseif ($subscription->status === 'cancelled') {
+            $subscription->read_only = true;
+        }
+
+        if ($subscription->status !== $originalStatus
+            || $subscription->read_only !== $originalReadOnly
+            || $subscription->isDirty('grace_ends_on')) {
+            $subscription->save();
+            $changed++;
+            AuditEvent::query()->create([
+                'institution_id' => $subscription->institution_id,
+                'action' => 'subscription.state_updated',
+                'subject_type' => InstitutionSubscription::class,
+                'subject_id' => (string) $subscription->id,
+                'context' => [
+                    'status_from' => $originalStatus,
+                    'status_to' => $subscription->status,
+                    'read_only' => $subscription->read_only,
+                    'source' => 'scheduled_transition',
+                ],
+                'occurred_at' => now(),
+            ]);
+        }
+    }
+
+    $this->info("Updated {$changed} subscription state(s).");
+
+    return Command::SUCCESS;
+})->purpose('Apply trial and subscription grace/expiry state transitions');
+
 Schedule::command('finance:generate-monthly-invoices')->monthlyOn(1, '01:00')->withoutOverlapping();
 Schedule::command('finance:apply-late-fees')->dailyAt('01:15')->withoutOverlapping();
+Schedule::command('subscriptions:update-states')->dailyAt('00:30')->withoutOverlapping();

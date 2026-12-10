@@ -1,6 +1,6 @@
 # EMS Implementation Checklist
 
-**Status:** Student Progression and Academic Records remains fully verified. Fees & Payments is implemented through additive migrations 19–20. Isolated migration checks and automated regression tests pass. Authenticated browser tests now cover category lifecycle, invoice adjustments, manual payment settlement, partial refunds, receipts, and tenant denials. Bulk assignment, several report and integrity edge cases, and some browser security workflows remain unverified. Migration 20 is pending on the development database and has intentionally not been applied there.
+**Status:** Student Progression and Academic Records remains fully verified. Fees & Payments is implemented through additive migrations 19–20. Accounts and the general finance ledger are implemented in additive migration 26 with tenant-scoped accounts, balanced immutable postings, transfers, reversals, reports, CSV export, and a connected `/finance` ledger workspace. Library migration 27 adds tenant-scoped catalog, cards, issues, returns, and fines. Section 13 transport slice is implemented in additive migration 28. Section 16 certificates and Section 14 hostel are implemented in migrations 29 and 31. Migration 32 implements the initial SaaS operations slice: subscription plans, institution entitlements, grace/read-only enforcement, usage summaries, support tickets/messages, Super Admin APIs, and a `/platform` workspace. Focused subscription/support tests pass 2 tests / 17 assertions; web typecheck and production build pass. Live payment billing, automated renewals, browser acceptance, and Android remain incomplete.
 **Requirements source:** `EMS_Project_Requirement_Document.pdf`, 12 pages. The complete document was reviewed from the supplied copy in Downloads; it is not copied into this repository.  
 **Scope:** Full web and Android EMS using the owner-required stack  
 **Rule:** A requirement is not complete until implementation exists and its acceptance evidence is recorded.
@@ -85,7 +85,7 @@ Status labels are evidence-based: **Implemented and verified**, **Implemented bu
 | Requirement | Status |
 |---|---|
 | SaaS for Bangladesh schools, colleges, and madrasas | **Not implemented** |
-| Institution-specific dashboard, branding, settings, and business data | **Not implemented** |
+| Institution-specific dashboard, branding, settings, and business data | **Partially implemented** — tenant `/institution/dashboard` aggregates live student, employee, member, attendance, published-result, notice, outstanding-fee, and recent-payment counts. Private institution logo upload/retrieval is implemented with PNG/JPEG/WebP validation and audit history; fully role-specific dashboard views remain incomplete. |
 | Tenant-scoped institution profile and member reads/updates | **Implemented and verified** — active membership required; profile updates are permission-checked; tests cover tenant boundary and teacher denial. |
 | Cross-institution access across all product modules, search, export, and downloads | **Not implemented** — core institution endpoints have negative read/write tests; future module boundaries do not exist yet. |
 | Capacity for thousands of students, staff, and administrators; add modules without a rewrite | **Not implemented** |
@@ -101,8 +101,8 @@ Status labels are evidence-based: **Implemented and verified**, **Implemented bu
 | Institution departments and subject catalog | **Implemented and verified at API level** — tenant-unique codes, bilingual names, subject classification, optional department/credit hours, tenant-scoped reads/writes, duplicate rejection, permission denial, and audit events are tested. |
 | Class/session/section subject offerings and dated class-teacher and subject-teacher assignments | **Implemented and verified at API level** — offerings and assignments validate active same-tenant academic records, preserve ended history, and use normalized subject references for new teacher assignments. Feature tests cover tenant isolation, validation, and permissions. |
 | Academic setup web forms for years, levels, sessions, classes, sections, groups, shifts, subjects, offerings, and teacher assignments | **Implemented but unverified end-to-end** — connected to Laravel APIs and covered by frontend typecheck/production build; no authenticated browser workflow has been executed. |
-| Branches, academic calendar, and holidays | **Not implemented** |
-| Institution settings and user management | **Not implemented** |
+| Branches, academic calendar, and holidays | **Implemented and API-verified** — migration 34 adds tenant-scoped branch and academic-calendar records with case-insensitive names, composite tenant foreign keys, date/status constraints, audit events, API routes, and a connected `/academic-calendar` workspace. Focused tenant test passes; authenticated browser acceptance remains pending. |
+| Institution settings and user management | **Implemented in part** — migration 36 adds tenant locale, date format, timezone, BDT currency and receipt-footer settings with audited API updates and `/institution-settings`; user management is implemented through membership/role APIs, while organization-level operational settings remain partial. |
 | Role and permission management | **Implemented and API-tested** — tenant-scoped custom role create/update/delete, permission listing, built-in-role protection, and membership role assignment. Authenticated browser acceptance remains pending. |
 
 #### Academic structure management
@@ -132,7 +132,7 @@ Status labels are evidence-based: **Implemented and verified**, **Implemented bu
 | Student academic/progression reports | **Partially verified** — the authenticated promotions report paginated 27 records across two pages. Other report types, filter combinations, and full-result exports remain unverified or unimplemented. |
 | Student search, status/academic filters, pagination, and profile viewing | **Implemented and verified** — tenant-scoped API pagination and search/filter behavior are exercised by feature tests; UI is connected to these endpoints. |
 | Bulk student CSV import/export | **Implemented and verified** — bounded CSV import reports row validation errors; export is permission-checked and formula-safe; API tests cover both. |
-| XLSX import/export and PDF student export | **Not implemented** — only CSV is available. |
+| XLSX import/export and PDF student export | **Implemented and API-verified** — real `.xlsx` bulk import/export is implemented through PhpSpreadsheet with 1,000-row limits and formula-safe values; tenant-filtered PDF student registers use a DejaVu Sans landscape print view and are permission/audit checked. Authenticated browser export acceptance remains pending. |
 | Historical academic records across sessions | **Partially implemented and unverified** — enrollment and progression decisions retain source/target history; academic decisions and previous-school records have no API update/delete operation. Database-level immutable-row enforcement is not implemented. |
 
 ### 4. Teacher and employee management
@@ -211,39 +211,45 @@ Status labels are evidence-based: **Implemented and verified**, **Implemented bu
 
 | Requirement | Status |
 |---|---|
-| Daily income/expenses, cash book, and bank accounts | **Not implemented** |
-| Salary payments, fee collection, and outstanding-fee reports | **Not implemented** |
+| Tenant-scoped cash/bank accounts, income/expense counterparts, audited opening balances, and optional references | **Implemented; feature tests added** — migration 26 adds ULID account identities, tenant-aware foreign keys, BDT integer minor units, active-state 0/1 checks, and audit events for account changes/postings. |
+| Immutable double-entry income/expense/transfer/reversal ledger | **Implemented; feature tests added** — every posted transaction has exactly two balanced debit/credit lines; database triggers prevent posted-header/posting edits or deletion. Transfers are atomic, and audited reversals preserve the original transaction. |
+| Account balances, date-range cash book, daily/monthly reports, and CSV export | **Implemented; feature tests added** — balances derive from posted lines; reports account for reversals; exported text neutralizes spreadsheet formulas. |
+| Browser accounts/cashbook view and live banking/payment providers | **UI implemented; browser acceptance pending** — the `/finance` workspace lists accounts and posted transactions, creates accounts, posts income/expense/opening entries and transfers, and exports ledger CSV. Cashbook and live banking/provider integrations remain unverified/not selected. |
+| Salary payments, outstanding-fee reports, and automatic fee-payment posting into bank/cash accounts | **Not implemented** — existing manual fee payments have no selected account destination and remain separate from this general ledger; no balance is inferred. |
 | Monthly/yearly finance reports, budgets, profit/loss, and financial audit history | **Not implemented** |
 
 ### 12. Library
 
 | Requirement | Status |
 |---|---|
-| Books/categories, stock, issue/return, student library cards, and late-return fines | **Not implemented** |
+| Tenant-scoped categories/books and individually tracked stock/copies | **Implemented and migration-verified** — additive migration 27 applies and passes isolated rollback/reapply; ULID records, PostgreSQL stock/status checks, tenant composite foreign keys, and copy inventory are present. |
+| Student library cards, suspension/expiry, issue and return workflows, due dates, and fine calculation | **Implemented and API-tested** — focused PostgreSQL suite passes 3 tests/32 assertions, including admission/card eligibility, unavailable-copy and duplicate-issue rejection, and tenant/RBAC denial. |
+| Overdue fines, audit events, and immutable issue history | **Implemented and API-tested** — overdue returns assessed one 75-minor-unit fine for three days; repeat return is rejected, stock restored once, audit events recorded, and database trigger rejects edits to returned issues. Fine payments, reversals, and waivers are not implemented. |
+| Library RBAC and connected web workspace | **Implemented; browser acceptance pending** — adds `library.read`/`library.manage`, a least-privilege Librarian role, the allowlisted `/library` Next.js workspace, and Bengali localization. Full `tsc --noEmit` passes after completing the connected accounting and library translation keys. |
 
 ### 13. Transport
 
 | Requirement | Status |
 |---|---|
-| Vehicles, routes, drivers, student assignments, and transport fees | **Not implemented** |
+| Vehicles, routes, drivers, student assignments, and transport fees | **Implemented and API-verified** — additive migration 28 provides tenant-scoped vehicles, licensed drivers, routes/stops, capacity and one-active-assignment checks, separate transport fee configuration/assignment, RBAC, and a connected `/transport` workspace. Authenticated browser acceptance remains pending. |
 
 ### 14. Hostel
 
 | Requirement | Status |
 |---|---|
-| Hostels/rooms, seat allocation, residential student management, and hostel fees | **Not implemented** |
+| Hostels/rooms, seat allocation, residential student management, and hostel fees | **Implemented and API-verified** — additive migration 31 provides tenant-scoped hostels, rooms, bed capacity, student allocation/release, separate hostel fee configuration/assignment, Hostel Manager RBAC, audit events, and a connected `/hostel` workspace. Focused feature tests pass 2 tests / 17 assertions; browser acceptance remains pending. |
 
 ### 15. Inventory
 
 | Requirement | Status |
 |---|---|
-| Assets/furniture/stationery, stock in/out, purchases, and suppliers | **Not implemented** |
+| Assets/furniture/stationery, stock in/out, purchases, and suppliers | **Implemented and API-verified** — additive migration 30 adds tenant-scoped suppliers, categories, assets/furniture/stationery items, purchase records, and immutable stock movements. ULID IDs, composite tenant foreign keys, non-negative stock constraints, one-time movement reversals, inventory RBAC, and a connected `/inventory` workspace are implemented. Purchase and stock flows remain separate from the finance ledger. |
 
 ### 16. Certificates
 
 | Requirement | Status |
 |---|---|
-| Student, transfer, character, and testimonial certificates; custom templates; PDF/print | **Not implemented** |
+| Student, transfer, character, and testimonial certificates; custom templates; PDF/print | **Implemented and API-verified** — additive migration 29 adds tenant-scoped templates and immutable issued snapshots for transfer, character, testimonial, and custom types; ULID IDs, composite tenant foreign keys, case-insensitive tenant certificate-number uniqueness, PostgreSQL immutability/no-delete enforcement, audited revocation, and DomPDF print output. Focused API tests pass; `/certificates` is connected and typechecked, but authenticated browser acceptance remains pending. No fake authority/signature identity is provided. |
 
 ### 17. School, college, and madrasa support
 
@@ -269,10 +275,10 @@ Status labels are evidence-based: **Implemented and verified**, **Implemented bu
 | Requirement | Status |
 |---|---|
 | Institution registration, pending onboarding, and platform approval | **Implemented and verified** — transactionally creates user/tenant/membership/default roles; Super Admin approval is permission-gated and audited. |
-| Ongoing institution management, support tools, and global settings | **Not implemented** |
-| Subscription plans, monthly billing, renewal, expiry, free trials, upgrades/downgrades, payment history | **Not implemented** |
-| Usage monitoring, support tickets, system-wide reports, and global settings | **Not implemented** |
-| Configurable grace/read-only mode, no expiry deletion, preserve export/payment access | **Not implemented** |
+| Ongoing institution management, support tools, and global settings | **Partially implemented** — institution listing/approval, support ticket operations, and audited global platform settings are implemented; comprehensive institution management tools remain pending. |
+| Subscription plans, monthly billing, renewal, expiry, free trials, upgrades/downgrades, payment history | **Partially implemented** — plans, trials, grace/expiry/read-only state, manual subscription changes, usage summaries, and scheduled grace/expiry transitions are implemented; live billing, renewals, upgrades/downgrades and payment history are blocked. |
+| Usage monitoring, support tickets, system-wide reports, and global settings | **Partially implemented** — live student/employee usage, support ticket APIs/workspaces, and Super Admin system-wide institution/subscription/user/support counts are implemented; global settings and advanced reporting remain pending. |
+| Configurable grace/read-only mode, no expiry deletion, preserve export/payment access | **Partially implemented** — grace/read-only state is enforced for tenant mutations and expiry does not delete records; export/payment and graceful client behavior remain acceptance gaps. |
 
 ### 20. Web and Android applications
 
@@ -281,9 +287,9 @@ Status labels are evidence-based: **Implemented and verified**, **Implemented bu
 | Student-management sign-in and HttpOnly-cookie browser proxy | **Implemented but unverified end-to-end** — token storage stays server-side; authenticated browser testing remains outstanding. |
 | Role-specific web dashboards for all specified roles | **Not implemented** |
 | Responsive student admission and management web workflow | **Implemented but unverified end-to-end** — responsive form/table/profile UI is connected to Laravel; TypeScript/build and unauthenticated route rendering pass, but authenticated browser testing remains outstanding. |
-| Flutter Android role login and teacher attendance/routine/marks/homework/notices/notifications | **Not implemented** |
-| Student Android attendance/results/routine/homework/notices/payment history | **Not implemented** |
-| Parent Android child attendance/results/fees/balance/receipts/notices/payment | **Not implemented** |
+| Flutter Android role login and teacher attendance/routine/marks/homework/notices/notifications | **Partially implemented** — login/me/logout, secure session restoration, institution membership selection, role-aware dashboard context, routines and notices are implemented. Attendance, marks, homework submission and notifications remain incomplete. |
+| Student Android attendance/results/routine/homework/notices/payment history | **Partially implemented** — routine and notice reads plus role context are implemented. Student-specific attendance/results/payment history require a self-context API and remain incomplete. |
+| Parent Android child attendance/results/fees/balance/receipts/notices/payment | **Partially implemented** — parent role context and notice reads are implemented. Child linkage and financial/academic result surfaces remain incomplete. |
 | Existing web/API/mobile readiness scaffolds | **Implemented and verified** — scaffolds are infrastructure checks only, not EMS workflows. |
 
 ### 21. Language and localization
@@ -355,7 +361,7 @@ Status labels are evidence-based: **Implemented and verified**, **Implemented bu
 - [x] Add tenant-scoped departments and subjects, class/session/section offerings, dated class-teacher history, and normalized teacher-subject assignments; migrations 13 and 17 applied.
 - [x] Add academic search/filter/pagination, student enrollment by year/session, enrollment summary reporting, relationship validation, audit events, and regression tests.
 - [x] Connect academic configuration, enrollment, and teacher assignment screens to the authenticated Laravel API proxy; web typecheck and production build pass.
-- [ ] Verify authenticated academic setup workflows in a browser; implement branches, academic calendar, and holidays.
+- [ ] Verify authenticated academic setup workflows in a browser. Branches and academic calendar/holidays are implemented in migration 34 and `/academic-calendar`.
 
 ### Milestone 3 — Student, guardian, staff, and admissions
 
@@ -387,7 +393,8 @@ This is the separate student-records scope from the current request; it is not t
 
 - [x] Add tenant-safe student and employee attendance records, bulk marking/correction, daily rosters, daily/monthly report summaries, paginated absence lists, audit events, and RBAC restrictions.
 - [x] Add connected attendance management and report-printing web screen; typecheck/build and page smoke test pass.
-- [ ] Implement dedicated PDF and Excel/XLSX exports, attendance notices, and parent notification adapters.
+- [ ] Implement attendance notices and parent notification adapters.
+- [x] Implement dedicated PDF and Excel/XLSX attendance exports with tenant-scoped filtered reports, audit events, connected web downloads, and focused feature-test coverage.
 - [ ] QR/biometric integrations and external notifications remain blocked pending provider/device selection, privacy requirements, and sandbox credentials.
 
 ### Milestone 5 — Fees, payments, receipts, and finance
@@ -412,20 +419,27 @@ This is the separate student-records scope from the current request; it is not t
 - [x] Implement tenant-scoped examination CRUD/configuration/scheduling, marks entry, absent/exempt statuses, submission/approval/rejection, grading ranges, transactional result calculation, preview, publication, correction audit, reports, and student published-result access APIs.
 - [x] Add examination permissions to institution Admin and separate marks submit/approve, result calculate/publish permissions; teacher roles retain assigned-subject marks access.
 - [ ] Independent browser approval/review and cross-tenant browser sessions remain unverified. Automated feature tests cover creation, subject duplication, invalid marks, absent/exempt, submission/approval, calculation/publication, tenant denial, and unpublished student access.
-- [ ] PDF mark sheets, routine/material workflows, and full parent guardian result viewing are not implemented.
+- [x] PDF mark sheets are implemented with tenant-scoped examination/subject authorization and a printable DejaVu Sans sheet view.
+- [x] Published student result access supports linked guardian email lookup with tenant scoping and parent `results.read` authorization; routine/material workflows and browser guardian acceptance remain incomplete.
 
 ### Milestone 7 — Institution services
 
-- [ ] Library, transport, hostel, inventory, certificates, payroll and operational reports.
+- [x] Library, transport, hostel, certificates, and inventory implementation slices are present with APIs and connected workspaces; authenticated browser acceptance remains pending.
+- [x] Student certificates are implemented.
+- [x] Tenant employee salary profiles, monthly payroll entries, approval workflow, and operational payroll register are implemented with migration 37, RBAC, audit-safe minor-unit calculations, feature tests, and a connected `/employees` workspace.
 
 ### Milestone 8 — Platform subscriptions and support
 
-- [ ] Super Admin institution management, plans, trials, billing, expiry/grace/read-only, tickets and usage reports.
+- [x] Super Admin institution and plan/subscription/usage/support APIs are implemented.
+- [x] Tenant support tickets and platform review/reply/resolution workflows are implemented.
+- [x] Trial/grace/expiry/read-only entitlement behavior is implemented and API-tested.
+- [ ] Live billing, renewal, upgrades/downgrades and browser acceptance remain incomplete. Basic system reporting, global settings and automated grace/expiry scheduling are implemented and API-tested.
 
 ### Milestone 9 — Flutter app
 
-- [ ] Role-aware authentication and teacher/student/parent API workflows.
-- [ ] Secure token storage, localization, offline/error behavior and Android release verification.
+- [x] Flutter API login/me/logout client, active institution selection, secure Android session storage, and role-aware shell.
+- [x] Teacher/student/parent role context with permitted notice and routine reads and localized error/loading states.
+- [ ] Dedicated attendance/marks/results/fee/receipt workflows, offline caching, Android device acceptance and release signing.
 
 ### Milestone 10 — Production readiness and handover
 
@@ -449,8 +463,28 @@ This is the separate student-records scope from the current request; it is not t
 | 2026-12-06 | Section 10 — notice board slice | Added migration 25 for tenant-scoped notices and read deliveries, role/audience filtering, priorities, publication/expiry state, audit events, `/notices` Next.js workspace, and 3 focused tests. Migration 25 isolated apply/rollback/reapply passed. Full Laravel suite: 79 tests / 1191 assertions; Next.js production build and Flutter checks passed. External SMS/push/email/WhatsApp delivery remains blocked by provider selection and credentials. |
 | 2026-12-05 | Student progression and academic records | Migration 18 applied to existing `ems` without reset; tenant-aware constraints/indexes and unchanged pre-existing counts verified. Rollback/reapply passed on isolated `ems_progression_test`. Full Laravel suite: 50 tests/842 assertions; PHP syntax lint passed. Latest web typecheck and production build passed; no standalone lint script exists. Authenticated browser workflows passed through the real Next.js frontend and Laravel API. The Institution A-to-B browser matrix passed: private student/history/ID-card/scholarship/document reads, lifecycle/progression actions, forged institution contexts, and forged student/document IDs were denied with 404 and no checked private data; B's authorized own reads/download returned 200. Database snapshots before/after showed target records unchanged. The isolated test database, accounts, institutions, student, document, and scholarship were removed; `ems` contains no test fixtures. The browser sandbox disallowed creating Playwright contexts, so separate `localhost`/`127.0.0.1` host-cookie sessions were used and this deviation is recorded above. Student Progression is **fully verified**. Fees & Payments was not started. |
 | 2026-12-05 | Fees & Payments | Implemented additive migration 19 and applied it without resetting development data; migration status 1–19 is applied. Finance tests: 6 passed / 139 assertions; full Laravel suite: 56 passed / 981 assertions. Frontend typecheck and Next.js production build passed. Finance API routes and monthly/daily schedules are registered; `git diff --check` passed. No finance-authenticated browser acceptance or isolated migration rollback/reapply has been run. Live gateway/provider, PDF/bilingual receipt, notifications, and parent self-service remain outside verified scope. Fees & Payments is **implemented but not yet fully verified**. |
-| 2026-12-05 | Fees & Payments final verification follow-up | Rechecked authenticated workflows: independent discount approval, two manual payments and full invoice settlement, partial refund with preserved original receipt, receipt details/PDF endpoint, and tenant-denial probes. Isolated DB readback matched the resulting balances; development DB remains at migrations 1–19 with no test fixtures. Migration 20 is pending on development. Frontend typecheck passed after a notice-copy correction. Bulk assignment, report filters/pagination, scholarship, advance payment, overdue/late-fee browser behavior, and visual PDF/download checks remain outstanding. Fees & Payments remains **not fully verified**. |
+| 2026-12-05 | Fees & Payments final verification follow-up | Rechecked authenticated workflows: independent discount approval, two manual payments and full invoice settlement, partial refund with preserved original receipt, receipt details/PDF endpoint, and tenant-denial probes. Isolated DB readback matched the resulting balances. Bulk assignment, report filters/pagination, scholarship, advance payment, overdue/late-fee browser behavior, and visual PDF/download checks remain outstanding. Fees & Payments remains **not fully verified**. |
+| 2026-12-08 | Accounts and Finance ledger implementation | Added migration 26, tenant-scoped accounts, balanced immutable posting transactions, opening balances, transfers, audited reversals, cashbook/balances, date-range daily/monthly reports, CSV export, a connected `/finance` ledger workspace, feature tests, and API/data-model documentation. Migration 26 was applied to the development database. Targeted ledger tests passed 2 tests/58 assertions; `/finance` returned HTTP 200 and web typecheck passed. No live banking/payment provider is implemented; authenticated ledger browser acceptance remains pending. |
+| 2026-12-08 | Section 12 — library slice | Added migration 27, tenant-composite book/category/copy/card/issue/fine schema, stock checks and immutable issue/fine triggers, Librarian RBAC, transactional issue/return with one-time overdue fines and audit events, focused feature tests, and a connected `/library` Next.js workspace with Bengali UI keys. Migration 27 was applied to the development database. Library tests passed 3 tests/32 assertions; `/library` returned HTTP 200 and web typecheck passed. No fine payment/reversal/waiver or external provider is implemented. |
+| 2026-12-08 | Section 13 transport slice | Added migration 28 for tenant-scoped vehicles, licensed drivers, routes/stops, student route assignments, and distinct BDT transport fee configuration/assignment. Added composite tenant foreign keys, ULID identifiers, capacity/stop/driver/student/duplicate checks, audit events and migration-backed permissions/default roles, API routes, proxy allowlisting, and a connected `/transport` workspace with Bengali keys. Isolated PostgreSQL migration apply/rollback/reapply passed before migration 28 was applied to the development database; focused tests passed 3 tests/33 assertions; PHP syntax lint and web typecheck passed. `/transport` returned 200, unauthenticated transport proxy returned 401, and all transport API routes registered with tenant/permission middleware. Fee assignments are not invoices/payments; no fake fleet data, GPS, live tracking, or provider integration. |
+| 2026-12-08 | Section 16 certificate slice | Added migration 29 for tenant-scoped transfer, character, testimonial, and custom student certificate templates and issued snapshots. Added ULIDs, composite tenant foreign keys, unique tenant certificate numbers, immutable snapshot/no-delete PostgreSQL enforcement, audited revocation, DomPDF output, RBAC, API routes, `/certificates` workspace, proxy allowlisting, and Bengali keys. Migration 29 passed isolated apply/rollback/reapply and was applied to the development database. Certificate tests passed 4 tests/47 assertions; PHP lint, web typecheck, `/certificates` HTTP 200 smoke, and `git diff --check` passed. Authenticated browser acceptance and signer credentials remain pending. |
 
 | 2026-12-04 | Academic structure management | Added/applied migrations 16–17 for academic years, class levels, lifecycle statuses, section-specific offerings, and normalized teacher subject assignments. Added tenant-scoped CRUD/search, academic assignment checks, year-level enrollment reporting, audit events, and connected student/employee screens; fixed proxy allowlisting for new academic endpoints. Academic tests: 8 tests/160 assertions; full Laravel suite: 43 tests/674 assertions; migrations 1–17 report applied; frontend typecheck and production build pass. Authenticated browser workflows remain unverified. |
 
 Update this checklist after each milestone. Mark an item complete only with implementation evidence and passing verification; use **Blocked** with a reason where external input or tooling is required.
+
+| 2026-12-08 | Section 15 — inventory | Implemented additive migration 30, tenant-scoped suppliers/categories/items/purchases/movement history with composite tenant FKs, ULIDs, positive quantities, integer minor costs, non-negative stock, PostgreSQL immutability, audit events, inventory RBAC, API routes, and `/inventory` workspace with Bengali labels. Purchase/stock flows are intentionally not posted to the finance ledger; no supplier/purchase fixture data is created. Migration 30 applied to development and passed isolated PostgreSQL full-schema apply plus rollback/reapply. Focused feature tests passed **5 tests / 48 assertions**, covering receipts, quantity checks, reversals, tenant constraints, immutable movements, and read/manage RBAC. Changed-file PHP syntax checks and web `tsc --noEmit` passed; `/inventory` returned HTTP 200, API/proxy unauthenticated checks returned 401, and inventory routes are registered. Authenticated browser acceptance remains untested. |
+| 2026-12-09 | Section 14 — hostel | Implemented additive migration 31, tenant-scoped hostels/rooms/allocations/fee configuration and assignments, composite tenant constraints, capacity and active-allocation checks, release behavior, Hostel Manager RBAC, audit events, API routes, Bengali labels, and a connected `/hostel` workspace. Migration 31 applied to development; focused feature tests pass 2 tests / 17 assertions, web typecheck/build pass, and Hostel routes are registered. Authenticated browser acceptance remains pending. |
+| 2026-12-09 | Milestone 8 — SaaS operations | Implemented additive migration 32 for subscription plans, institution subscriptions, support tickets/messages, plan/subscription/support/usage APIs, Super Admin RBAC, tenant support ticket creation, and read-only entitlement enforcement. Migration 32 applied to development; focused feature tests pass 2 tests / 17 assertions, web typecheck/build pass, and `/platform` plus platform/support routes are registered. Live billing, automated renewal/scheduling, and browser acceptance remain incomplete. |
+| 2026-12-09 | Milestone 8 follow-up — system report | Added the Super Admin `/api/v1/platform/report` aggregate covering institution, subscription, membership/student/employee, and support-ticket counts, plus report cards in `/platform`. Focused subscription/support tests pass 2 tests / 22 assertions and web typecheck passes. |
+| 2026-12-09 | API authentication fix — easy production-readiness item | Added API-wide JSON authentication rendering and prevented unauthenticated `api/*` requests from resolving a missing web login route. Direct report smoke now returns HTTP 401 JSON; AuthTenantAccessTest passes 10 tests / 75 assertions. |
+| 2026-12-09 | Milestone 8 follow-up — global settings | Implemented additive migration 33 for platform settings, a Super Admin settings permission, read/update APIs, audit events, and a connected `/platform` settings form. Settings verification passes 2 subscription/support tests / 30 assertions and web typecheck passes. |
+| 2026-12-09 | Institution dashboard — easy module gap | Added tenant `/api/v1/institution/dashboard` live counts for students, employees, active members, daily attendance, published results, important notices, outstanding fees, and recent payments. AuthTenantAccessTest passes 10 tests / 81 assertions; the Next.js root dashboard displays authenticated institution cards and web typecheck passes. |
+| 2026-12-09 | Institution branding — logo upload | Added migration 35 for private institution logo metadata, validated PNG/JPEG/WebP logo upload/replacement, tenant-authorized private retrieval, audit events, root-dashboard upload/preview control, and proxy routes. AuthTenantAccessTest passes 12 tests / 104 assertions; web typecheck and production build pass. |
+| 2026-12-09 | Institution settings | Added migration 36 for tenant locale, date format, Asia/Dhaka timezone, BDT currency and receipt-footer defaults. Added audited settings read/update APIs, `/institution-settings` workspace, navigation and translations. AuthTenantAccessTest passes 13 tests / 117 assertions; web typecheck and production build pass. |
+| 2026-12-09 | Student XLSX import/export | Added PhpSpreadsheet 5.12.0, GD/ZIP API image support, tenant `/students/import.xlsx` and `/students/export.xlsx` routes, a 1,000-row real-workbook importer, formula-safe exporter, and connected student workspace controls. Focused StudentManagementTest XLSX import/export passes 1 test / 16 assertions; web production build/typecheck pass. PDF student export remains incomplete. |
+| 2026-12-09 | Branches and academic calendar | Added migration 34 for tenant-scoped institution branches and academic-calendar holidays/events. APIs, Bengali/English workspace, navigation, audit events, composite tenant foreign keys and date/status constraints are implemented. Focused tenant test passes 11 assertions in the AuthTenantAccessTest suite; web typecheck/build and `/academic-calendar` HTTP 200 pass. Authenticated browser acceptance remains pending. |
+| 2026-12-09 | Milestone 8 follow-up — subscription scheduling | Added `subscriptions:update-states` daily scheduled command for trial/active-to-grace, grace-to-expired, and cancelled read-only transitions. Focused tests pass 3 tests / 38 assertions, syntax/schedule verification pass, and state changes write audit events. Live renewal and payment-provider automation remain external blockers. |
+| 2026-12-09 | Production readiness — scheduler runner | Added an optional `scheduler` Docker Compose profile running `php artisan schedule:work`. The profile build and container startup passed; scheduled-task list and scheduler log confirm finance and subscription tasks are registered and the worker is running. |
+| 2026-12-09 | Production readiness — backup and restore | Added PostgreSQL custom-format backup and isolated restore scripts plus a Docker backup profile. A real dump was created and restored into `ems_restore_test`; source and restore both contain 100 public tables and 33 migration records. The restore target is removed after verification. |
+| 2026-12-09 | Milestone 9 — Flutter | Added Sanctum login/me/logout API client, institution membership selection, encrypted Android secure session storage, role-aware teacher/student/parent dashboard context, Bengali/English preferences, notice/routine reads, and API timeout/offline/error states. Flutter analysis passes and 3 widget tests pass. Debug APK compilation reached Gradle but was blocked by a Flutter artifact host timeout and subsequent Gradle daemon disappearance; release signing, dedicated mobile business workflows and device acceptance remain incomplete. |

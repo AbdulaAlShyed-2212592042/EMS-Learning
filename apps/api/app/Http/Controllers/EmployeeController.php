@@ -13,11 +13,17 @@ use App\Http\Requests\UpdateEmployeeRequest;
 use App\Http\Requests\UpdateEmployeeTeachingAssignmentsRequest;
 use App\Models\Employee;
 use App\Models\EmployeeLeaveApplication;
+use App\Models\EmployeePayrollEntry;
+use App\Models\EmployeeSalaryProfile;
 use App\Models\Institution;
 use App\Services\EmployeeManagementService;
 use App\Services\EmployeeQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class EmployeeController
 {
@@ -180,6 +186,178 @@ final class EmployeeController
         return response()->json([
             'data' => $this->summary($updated, true, $this->canReadDocuments($request)),
         ]);
+    }
+
+    public function payrollIndex(Request $request): JsonResponse
+    {
+        $institution = $this->institution($request);
+        $month = $request->validate([
+            'period_month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'status' => ['nullable', Rule::in(['draft', 'approved', 'paid'])],
+        ]);
+
+        $query = EmployeePayrollEntry::query()
+            ->where('institution_id', $institution->id)
+            ->with('employee:id,public_id,employee_number,full_name')
+            ->orderByDesc('period_month')
+            ->orderBy('employee_id');
+        if (! empty($month['period_month'])) {
+            $query->where('period_month', $month['period_month']);
+        }
+        if (! empty($month['status'])) {
+            $query->where('status', $month['status']);
+        }
+
+        $entries = $query->paginate((int) $request->integer('per_page', 25));
+        return response()->json([
+            'data' => $entries->getCollection()->map(static fn (EmployeePayrollEntry $entry): array => [
+                'id' => $entry->public_id,
+                'employee' => [
+                    'id' => $entry->employee->public_id,
+                    'employee_number' => $entry->employee->employee_number,
+                    'name' => $entry->employee->full_name,
+                ],
+                'period_month' => $entry->period_month,
+                'base_salary_minor' => $entry->base_salary_minor,
+                'allowances_minor' => $entry->allowances_minor,
+                'bonus_minor' => $entry->bonus_minor,
+                'deductions_minor' => $entry->deductions_minor,
+                'net_salary_minor' => $entry->net_salary_minor,
+                'status' => $entry->status,
+            ])->values(),
+            'meta' => [
+                'current_page' => $entries->currentPage(),
+                'last_page' => $entries->lastPage(),
+                'per_page' => $entries->perPage(),
+                'total' => $entries->total(),
+            ],
+        ]);
+    }
+
+    public function storePayroll(Request $request): JsonResponse
+    {
+        $institution = $this->institution($request);
+        $data = $request->validate([
+            'employee_public_id' => ['required', 'string', 'size:26'],
+            'period_month' => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'allowances_minor' => ['sometimes', 'integer', 'min:0'],
+            'bonus_minor' => ['sometimes', 'integer', 'min:0'],
+            'deductions_minor' => ['sometimes', 'integer', 'min:0'],
+        ]);
+        $employee = Employee::query()
+            ->where('institution_id', $institution->id)
+            ->where('public_id', $data['employee_public_id'])
+            ->first();
+        if ($employee === null) {
+            throw ValidationException::withMessages(['employee_public_id' => ['Employee not found.']]);
+        }
+        $profile = EmployeeSalaryProfile::query()
+            ->where('institution_id', $institution->id)
+            ->where('employee_id', $employee->id)
+            ->where('status', 'active')
+            ->whereDate('effective_from', '<=', $data['period_month'].'-01')
+            ->orderByDesc('effective_from')
+            ->first();
+        if ($profile === null) {
+            throw ValidationException::withMessages(['employee_public_id' => ['The employee has no effective salary profile.']]);
+        }
+        if (EmployeePayrollEntry::query()
+            ->where('institution_id', $institution->id)
+            ->where('employee_id', $employee->id)
+            ->where('period_month', $data['period_month'])
+            ->exists()) {
+            throw ValidationException::withMessages(['period_month' => ['A payroll entry already exists for this employee and month.']]);
+        }
+
+        $base = (int) $profile->monthly_salary_minor;
+        $allowances = (int) ($data['allowances_minor'] ?? 0);
+        $bonus = (int) ($data['bonus_minor'] ?? 0);
+        $deductions = (int) ($data['deductions_minor'] ?? 0);
+        $net = $base + $allowances + $bonus - $deductions;
+        if ($net < 0) {
+            throw ValidationException::withMessages(['deductions_minor' => ['Deductions cannot exceed gross salary.']]);
+        }
+
+        $entry = EmployeePayrollEntry::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $institution->id,
+            'employee_id' => $employee->id,
+            'period_month' => $data['period_month'],
+            'base_salary_minor' => $base,
+            'allowances_minor' => $allowances,
+            'bonus_minor' => $bonus,
+            'deductions_minor' => $deductions,
+            'net_salary_minor' => $net,
+            'status' => 'draft',
+            'created_by' => $request->user()->id,
+        ]);
+
+        return response()->json(['data' => [
+            'id' => $entry->public_id,
+            'net_salary_minor' => $entry->net_salary_minor,
+            'status' => $entry->status,
+        ]], 201);
+    }
+
+    public function approvePayroll(Request $request, string $entry): JsonResponse
+    {
+        $institution = $this->institution($request);
+        $record = EmployeePayrollEntry::query()
+            ->where('institution_id', $institution->id)
+            ->where('public_id', $entry)
+            ->first();
+        if ($record === null) {
+            return response()->json(['message' => 'Payroll entry not found.'], 404);
+        }
+        $record->forceFill([
+            'status' => 'approved',
+            'approved_by' => $request->user()->id,
+            'approved_at' => now(),
+        ])->save();
+        return response()->json(['data' => [
+            'id' => $record->public_id,
+            'status' => $record->status,
+        ]]);
+    }
+
+    public function storeSalary(Request $request, string $employee): JsonResponse
+    {
+        $institution = $this->institution($request);
+        $record = Employee::query()
+            ->where('institution_id', $institution->id)
+            ->where('public_id', $employee)
+            ->first();
+        if ($record === null) {
+            return response()->json(['message' => 'Employee not found.'], 404);
+        }
+        $data = $request->validate([
+            'monthly_salary' => ['required', 'integer', 'min:0'],
+            'effective_from' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        DB::transaction(function () use ($institution, $record, $data): void {
+            EmployeeSalaryProfile::query()
+                ->where('institution_id', $institution->id)
+                ->where('employee_id', $record->id)
+                ->where('status', 'active')
+                ->update(['status' => 'superseded']);
+            EmployeeSalaryProfile::query()->create([
+                'public_id' => (string) Str::ulid(),
+                'institution_id' => $institution->id,
+                'employee_id' => $record->id,
+                'monthly_salary_minor' => $data['monthly_salary'],
+                'currency' => 'BDT',
+                'effective_from' => $data['effective_from'],
+                'status' => 'active',
+            ]);
+        });
+
+        return response()->json(['data' => [
+            'employee_id' => $record->public_id,
+            'monthly_salary_minor' => $data['monthly_salary'],
+            'currency' => 'BDT',
+            'effective_from' => $data['effective_from'],
+        ]], 201);
     }
 
     public function leaveIndex(SearchEmployeeLeavesRequest $request): JsonResponse

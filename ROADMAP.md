@@ -40,7 +40,7 @@ Super Admin, institution approval, subscriptions, trials, renewals, grace/expiry
 
 ## Milestone 9: Flutter Android
 
-Secure role-aware teacher, student, and parent workflows connected to the same API.
+Secure role-aware teacher, student, and parent workflows connected to the same API. Initial login/session, role, notice, routine, and readiness surfaces are implemented; dedicated attendance, marks, results, fees, receipts, release signing, and device verification remain outstanding.
 
 ## Milestone 10: Production readiness
 

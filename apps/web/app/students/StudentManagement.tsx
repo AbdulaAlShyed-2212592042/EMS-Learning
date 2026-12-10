@@ -1270,6 +1270,58 @@ export default function StudentManagement() {
     }
   }
 
+  async function downloadXlsx() {
+    if (!institutionId) return;
+    const params = new URLSearchParams({ institution_id: institutionId });
+    if (search.trim()) params.set("q", search.trim());
+    if (statusFilter) params.set("status", statusFilter);
+    try {
+      const response = await fetch(`/api/ems/students/export.xlsx?${params}`, {
+        headers: { Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const failure = (await response.json()) as ApiFailureBody;
+        throw new Error(failure.message ?? "Student XLSX export failed.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "ems-students.xlsx";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Student XLSX export failed.");
+    }
+  }
+
+  async function downloadPdf() {
+    if (!institutionId) return;
+    const params = new URLSearchParams({ institution_id: institutionId });
+    if (search.trim()) params.set("q", search.trim());
+    if (statusFilter) params.set("status", statusFilter);
+    try {
+      const response = await fetch(`/api/ems/students/export.pdf?${params}`, {
+        headers: { Accept: "application/pdf" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const failure = (await response.json()) as ApiFailureBody;
+        throw new Error(failure.message ?? "Student PDF export failed.");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "ems-students.pdf";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Student PDF export failed.");
+    }
+  }
+
   async function importCsv(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!institutionId) {
@@ -1296,6 +1348,35 @@ export default function StudentManagement() {
       await loadStudents();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Student import failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function importXlsx(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!institutionId) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const file = data.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      setError("Choose an XLSX file to import.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    const body = new FormData();
+    body.set("file", file);
+    try {
+      const response = await requestJson<
+        ApiEnvelope<{ imported: number; errors: Array<{ row: number; errors: string[] }> }>
+      >("students/import.xlsx", { method: "POST", body }, institutionId);
+      setImportReport(response.data);
+      setNotice(`${response.data.imported} student admission(s) imported from XLSX.`);
+      form.reset();
+      await loadStudents();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Student XLSX import failed.");
     } finally {
       setBusy(false);
     }
@@ -1875,6 +1956,16 @@ export default function StudentManagement() {
                 <button className="button-secondary" onClick={() => void downloadCsv()} type="button">
                   {t("Export filtered CSV")}{" "}</button>
               )}
+              {isInstitutionAdmin && (
+                <button className="button-secondary" onClick={() => void downloadXlsx()} type="button">
+                  {t("Export filtered XLSX")}
+                </button>
+              )}
+              {isInstitutionAdmin && (
+                <button className="button-secondary" onClick={() => void downloadPdf()} type="button">
+                  {t("Export filtered PDF")}
+                </button>
+              )}
             </div>
             <div className="student-filters">
               <label>
@@ -1939,6 +2030,19 @@ export default function StudentManagement() {
                   ))}
                 </div>
               )}
+            </details>
+          )}
+
+          {isInstitutionAdmin && (
+            <details className="student-card import-panel">
+              <summary>{t("Bulk import admissions from XLSX")}</summary>
+              <p>{t("XLSX rows are validated independently. Invalid rows are reported without discarding valid admissions.")}</p>
+              <p className="field-hint">
+                {t("Required columns: full_name, gender, date_of_birth, academic_session_id, class_id, roll_number. Use public IDs from the academic setup list for session and class columns.")}{" "}</p>
+              <form className="inline-form" onSubmit={(event) => void importXlsx(event)}>
+                <label>{t("XLSX file")}<input accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" name="file" required type="file" /></label>
+                <button disabled={busy} type="submit">{busy ? t("Importing…") : t("Import XLSX")}</button>
+              </form>
             </details>
           )}
 

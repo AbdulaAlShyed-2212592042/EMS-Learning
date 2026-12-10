@@ -182,6 +182,37 @@ interface FinanceReport {
   pending_refunds: number;
 }
 
+interface LedgerAccount {
+  public_id: string;
+  account_type: "bank" | "cash" | "income" | "expense" | "equity";
+  name: string;
+  reference: string | null;
+  currency: string;
+  is_active: number;
+  balance_minor: number;
+}
+
+interface LedgerTransaction {
+  public_id: string;
+  id: number;
+  transaction_type: "income" | "expense" | "opening_balance" | "transfer" | "reversal";
+  amount_minor: number;
+  occurred_on: string;
+  reference: string | null;
+  description: string | null;
+  status: number;
+  posted_at: string | null;
+  reversal_of_transaction_id: number | null;
+}
+
+interface LedgerPeriodReport {
+  period: string;
+  income_minor: number;
+  expense_minor: number;
+  transaction_count: number;
+  net_minor: number;
+}
+
 interface InvoiceDetails {
   invoice: Pick<Invoice, "public_id" | "invoice_number" | "status">;
   scholarships: Array<{ public_id: string; name: string; amount_minor: number }>;
@@ -284,6 +315,9 @@ export default function FinanceManagement() {
   const [report, setReport] = useState<FinanceReport | null>(null);
   const [invoiceDetails, setInvoiceDetails] = useState<InvoiceDetails | null>(null);
   const [receiptDetails, setReceiptDetails] = useState<ReceiptDetails | null>(null);
+  const [ledgerAccounts, setLedgerAccounts] = useState<LedgerAccount[]>([]);
+  const [ledgerTransactions, setLedgerTransactions] = useState<LedgerTransaction[]>([]);
+  const [ledgerReport, setLedgerReport] = useState<LedgerPeriodReport[]>([]);
   const [editingCategoryId, setEditingCategoryId] = useState("");
   const [invoicePage, setInvoicePage] = useState(1);
   const [paymentStudentId, setPaymentStudentId] = useState("");
@@ -366,6 +400,9 @@ export default function FinanceManagement() {
         refundResponse,
         receiptResponse,
         reportResponse,
+        ledgerAccountResponse,
+        ledgerTransactionResponse,
+        ledgerReportResponse,
       ] =
         await Promise.all([
           requestJson<ApiEnvelope<FeeCategory[]>>("finance/categories", {}, institutionId),
@@ -382,6 +419,9 @@ export default function FinanceManagement() {
             {},
             institutionId,
           ),
+          requestJson<ApiEnvelope<LedgerAccount[]>>("finance/accounts", {}, institutionId),
+          requestJson<ApiEnvelope<LedgerTransaction[]>>("finance/transactions", {}, institutionId),
+          requestJson<ApiEnvelope<LedgerPeriodReport[]>>("finance/ledger-reports?group_by=monthly", {}, institutionId),
         ]);
       setCategories(categoryResponse.data);
       setStudents(studentResponse.data);
@@ -393,6 +433,9 @@ export default function FinanceManagement() {
       setRefunds(refundResponse);
       setReceipts(receiptResponse);
       setReport(reportResponse.data);
+      setLedgerAccounts(ledgerAccountResponse.data);
+      setLedgerTransactions(ledgerTransactionResponse.data);
+      setLedgerReport(ledgerReportResponse.data);
       setInvoicePage(page);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Could not load finance records.");
@@ -759,6 +802,182 @@ export default function FinanceManagement() {
                   <article className="student-card"><span>{t("Collected this year")}</span><strong>{formatMoney(report.collections.year_minor)}</strong></article>
                   <article className="student-card"><span>{t("Overdue")}</span><strong>{report.overdue}</strong></article>
                   <article className="student-card"><span>{t("Pending review")}</span><strong>{report.pending_payments + report.pending_refunds}</strong></article>
+                </section>
+              )}
+
+              <section className="student-card">
+                <div className="section-heading">
+                  <div><h2>{t("Accounting ledger")}</h2><p>{ledgerAccounts.length} {t("account(s)")}</p></div>
+                  <a className="button-secondary" href={`/api/ems/finance/ledger-export.csv?institution_id=${institutionId}`} target="_blank" rel="noreferrer">{t("Export ledger CSV")}</a>
+                </div>
+                <div className="student-table-wrap">
+                  <table className="student-table">
+                    <thead><tr><th>{t("Account")}</th><th>{t("Type")}</th><th>{t("Reference")}</th><th>{t("Balance")}</th><th>{t("Status")}</th></tr></thead>
+                    <tbody>
+                      {ledgerAccounts.map((account) => (
+                        <tr key={account.public_id}>
+                          <td>{account.name}</td>
+                          <td>{translateMessage(account.account_type)}</td>
+                          <td>{account.reference || "-"}</td>
+                          <td>{formatMoney(account.balance_minor)}</td>
+                          <td>{account.is_active ? t("Active") : t("Inactive")}</td>
+                        </tr>
+                      ))}
+                      {ledgerAccounts.length === 0 && <tr><td colSpan={5}>{t("No ledger accounts yet.")}</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              {canWrite && (
+                <section className="finance-grid">
+                  <form
+                    className="student-card form-grid"
+                    onSubmit={(event) => void submit(event, async (data) => {
+                      await requestJson("finance/accounts", {
+                        method: "POST",
+                        body: {
+                          account_type: data.get("account_type"),
+                          name: data.get("name"),
+                          reference: data.get("reference") || null,
+                        },
+                      }, institutionId);
+                      setNotice("Ledger account created.");
+                    })}
+                  >
+                    <h2>{t("Create ledger account")}</h2>
+                    <label>{t("Account type")}<select name="account_type" required>
+                      <option value="cash">{t("Cash")}</option>
+                      <option value="bank">{t("Bank")}</option>
+                      <option value="income">{t("Income")}</option>
+                      <option value="expense">{t("Expense")}</option>
+                      <option value="equity">{t("Equity")}</option>
+                    </select></label>
+                    <label>{t("Name")}<input name="name" maxLength={160} required /></label>
+                    <label>{t("Reference")}<input name="reference" maxLength={120} /></label>
+                    <button className="field-wide" disabled={busy} type="submit">{t("Create account")}</button>
+                  </form>
+
+                  <form
+                    className="student-card form-grid"
+                    onSubmit={(event) => void submit(event, async (data) => {
+                      await requestJson("finance/transactions", {
+                        method: "POST",
+                        body: {
+                          transaction_type: data.get("transaction_type"),
+                          account_public_id: data.get("account_public_id"),
+                          counterpart_account_public_id: data.get("counterpart_account_public_id"),
+                          amount_minor: toMinorUnits(data.get("amount")),
+                          occurred_on: data.get("occurred_on"),
+                          reference: data.get("reference") || null,
+                          description: data.get("description") || null,
+                        },
+                      }, institutionId);
+                      setNotice("Ledger entry posted.");
+                    })}
+                  >
+                    <h2>{t("Post income or expense")}</h2>
+                    <label>{t("Type")}<select name="transaction_type" required>
+                      <option value="income">{t("Income")}</option>
+                      <option value="expense">{t("Expense")}</option>
+                      <option value="opening_balance">{t("Opening balance")}</option>
+                    </select></label>
+                    <label>{t("Cash/bank account")}<select name="account_public_id" required>
+                      {ledgerAccounts.filter((account) => account.is_active && ["cash", "bank"].includes(account.account_type)).map((account) => (
+                        <option key={account.public_id} value={account.public_id}>{account.name}</option>
+                      ))}
+                    </select></label>
+                    <label>{t("Counterpart account")}<select name="counterpart_account_public_id" required>
+                      {ledgerAccounts.filter((account) => account.is_active).map((account) => (
+                        <option key={account.public_id} value={account.public_id}>{account.name}</option>
+                      ))}
+                    </select></label>
+                    <label>{t("Amount")}<input name="amount" type="number" min="0.01" step="0.01" required /></label>
+                    <label>{t("Date")}<input name="occurred_on" type="date" defaultValue={localToday()} required /></label>
+                    <label>{t("Reference")}<input name="reference" maxLength={120} /></label>
+                    <label className="field-wide">{t("Description")}<textarea name="description" maxLength={500} rows={2} /></label>
+                    <button className="field-wide" disabled={busy} type="submit">{t("Post entry")}</button>
+                  </form>
+
+                  <form
+                    className="student-card form-grid"
+                    onSubmit={(event) => void submit(event, async (data) => {
+                      await requestJson("finance/transfers", {
+                        method: "POST",
+                        body: {
+                          from_account_public_id: data.get("from_account_public_id"),
+                          to_account_public_id: data.get("to_account_public_id"),
+                          amount_minor: toMinorUnits(data.get("amount")),
+                          occurred_on: data.get("occurred_on"),
+                          reference: data.get("reference") || null,
+                          description: data.get("description") || null,
+                        },
+                      }, institutionId);
+                      setNotice("Account transfer posted.");
+                    })}
+                  >
+                    <h2>{t("Transfer between accounts")}</h2>
+                    <label>{t("From")}<select name="from_account_public_id" required>
+                      {ledgerAccounts.filter((account) => account.is_active && ["cash", "bank"].includes(account.account_type)).map((account) => (
+                        <option key={account.public_id} value={account.public_id}>{account.name}</option>
+                      ))}
+                    </select></label>
+                    <label>{t("To")}<select name="to_account_public_id" required>
+                      {ledgerAccounts.filter((account) => account.is_active && ["cash", "bank"].includes(account.account_type)).map((account) => (
+                        <option key={account.public_id} value={account.public_id}>{account.name}</option>
+                      ))}
+                    </select></label>
+                    <label>{t("Amount")}<input name="amount" type="number" min="0.01" step="0.01" required /></label>
+                    <label>{t("Date")}<input name="occurred_on" type="date" defaultValue={localToday()} required /></label>
+                    <label>{t("Reference")}<input name="reference" maxLength={120} /></label>
+                    <label className="field-wide">{t("Description")}<textarea name="description" maxLength={500} rows={2} /></label>
+                    <button className="field-wide" disabled={busy} type="submit">{t("Post transfer")}</button>
+                  </form>
+                </section>
+              )}
+
+              <section className="student-card">
+                <div className="section-heading">
+                  <div><h2>{t("Ledger transactions")}</h2><p>{ledgerTransactions.length} {t("posted transaction(s)")}</p></div>
+                </div>
+                <div className="student-table-wrap">
+                  <table className="student-table">
+                    <thead><tr><th>{t("Date")}</th><th>{t("Type")}</th><th>{t("Reference")}</th><th>{t("Amount")}</th><th>{t("Description")}</th></tr></thead>
+                    <tbody>
+                      {ledgerTransactions.map((transaction) => (
+                        <tr key={transaction.public_id}>
+                          <td>{formatDate(transaction.occurred_on)}</td>
+                          <td>{translateMessage(transaction.transaction_type)}</td>
+                          <td>{transaction.reference || "-"}</td>
+                          <td>{formatMoney(transaction.amount_minor)}</td>
+                          <td>{transaction.description || "-"}</td>
+                        </tr>
+                      ))}
+                      {ledgerTransactions.length === 0 && <tr><td colSpan={5}>{t("No posted ledger transactions.")}</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              {ledgerReport.length > 0 && (
+                <section className="student-card">
+                  <h2>{t("Monthly accounting summary")}</h2>
+                  <div className="student-table-wrap">
+                    <table className="student-table">
+                      <thead><tr><th>{t("Period")}</th><th>{t("Income")}</th><th>{t("Expense")}</th><th>{t("Net")}</th><th>{t("Transactions")}</th></tr></thead>
+                      <tbody>
+                        {ledgerReport.map((period) => (
+                          <tr key={period.period}>
+                            <td>{period.period}</td>
+                            <td>{formatMoney(period.income_minor)}</td>
+                            <td>{formatMoney(period.expense_minor)}</td>
+                            <td>{formatMoney(period.net_minor)}</td>
+                            <td>{period.transaction_count}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </section>
               )}
 

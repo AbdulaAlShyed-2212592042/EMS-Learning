@@ -13,11 +13,19 @@ function Navigation() {
     { href: "/academic-records", label: t("Academic records") },
     { href: "/employees", label: t("Teacher and employee management") },
     { href: "/attendance", label: t("Attendance management") },
+    { href: "/academic-calendar", label: t("Academic calendar") },
+    { href: "/institution-settings", label: t("Institution settings") },
     { href: "/notices", label: t("Notice board") },
     { href: "/classroom", label: t("Classroom routines and homework") },
     { href: "/examinations", label: t("Examinations and results") },
     { href: "/roles", label: t("Roles and permissions") },
     { href: "/finance", label: t("Fees and payments") },
+    { href: "/library", label: t("Library management") },
+    { href: "/transport", label: t("Transport management") },
+    { href: "/hostel", label: t("Hostel management") },
+    { href: "/platform", label: t("Platform operations") },
+    { href: "/certificates", label: t("Student certificates") },
+    { href: "/inventory", label: t("Inventory management") },
   ];
 
   return (

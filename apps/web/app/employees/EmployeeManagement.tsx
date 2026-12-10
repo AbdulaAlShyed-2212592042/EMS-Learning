@@ -81,6 +81,18 @@ interface LeaveApplication {
   decision_reason: string | null;
 }
 
+interface PayrollEntry {
+  id: string;
+  employee: { id: string; employee_number: string; name: string };
+  period_month: string;
+  base_salary_minor: number;
+  allowances_minor: number;
+  bonus_minor: number;
+  deductions_minor: number;
+  net_salary_minor: number;
+  status: string;
+}
+
 interface Employee {
   id: string;
   employee_number: string;
@@ -221,6 +233,7 @@ export default function EmployeeManagement() {
   const [registrationSessionId, setRegistrationSessionId] = useState("");
   const [registrationSectionId, setRegistrationSectionId] = useState("");
   const [leaveApplications, setLeaveApplications] = useState<LeaveApplication[]>([]);
+  const [payrollEntries, setPayrollEntries] = useState<PayrollEntry[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
@@ -307,6 +320,18 @@ export default function EmployeeManagement() {
     }
   }, [institutionId, isInstitutionAdmin]);
 
+  const loadPayroll = useCallback(async () => {
+    if (!institutionId || !isInstitutionAdmin) return;
+    try {
+      const response = await requestJson<ApiEnvelope<PayrollEntry[]>>(
+        "employees/payroll?per_page=100", {}, institutionId,
+      );
+      setPayrollEntries(response.data);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not load payroll.");
+    }
+  }, [institutionId, isInstitutionAdmin]);
+
   const loadAcademic = useCallback(async () => {
     if (!institutionId) return;
     try {
@@ -337,13 +362,14 @@ export default function EmployeeManagement() {
     void loadAcademic();
     if (isInstitutionAdmin) {
       void loadLeaves();
+      void loadPayroll();
       void loadMembers();
     } else if (isTeacher) {
       void openOwnProfile();
     }
     // The institution and role determine which tenant-scoped views can be requested.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [institutionId, isInstitutionAdmin, isTeacher, loadAcademic, loadLeaves, loadMembers]);
+  }, [institutionId, isInstitutionAdmin, isTeacher, loadAcademic, loadLeaves, loadPayroll, loadMembers]);
 
   useEffect(() => {
     if (institutionId && isInstitutionAdmin) void loadEmployees();
@@ -732,6 +758,83 @@ export default function EmployeeManagement() {
     }
   }
 
+  async function storeSalary(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedEmployee || !institutionId) return;
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      await requestJson(
+        `employees/${selectedEmployee.id}/salary`,
+        {
+          method: "POST",
+          body: {
+            monthly_salary: Number(data.get("monthly_salary")),
+            effective_from: String(data.get("effective_from")),
+          },
+        },
+        institutionId,
+      );
+      setNotice("Employee salary profile saved.");
+      event.currentTarget.reset();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Salary profile could not be saved.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function storePayroll(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedEmployee || !institutionId) return;
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      await requestJson(
+        "employees/payroll",
+        {
+          method: "POST",
+          body: {
+            employee_public_id: selectedEmployee.id,
+            period_month: String(data.get("period_month")),
+            allowances_minor: Number(data.get("allowances_minor") || 0),
+            bonus_minor: Number(data.get("bonus_minor") || 0),
+            deductions_minor: Number(data.get("deductions_minor") || 0),
+          },
+        },
+        institutionId,
+      );
+      setNotice("Payroll entry created.");
+      await loadPayroll();
+      event.currentTarget.reset();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Payroll entry could not be created.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function approvePayroll(entryId: string) {
+    if (!institutionId) return;
+    setBusy(true);
+    setError("");
+    try {
+      await requestJson(
+        `employees/payroll/${encodeURIComponent(entryId)}/approve`,
+        { method: "POST", body: {} },
+        institutionId,
+      );
+      setNotice("Payroll entry approved.");
+      await loadPayroll();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Payroll approval failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (loading) {
     return <main className="student-page"><p role="status">{t("Loading EMS account…")}</p></main>;
   }
@@ -872,6 +975,45 @@ export default function EmployeeManagement() {
                   <label className="field-wide">{t("Document (PDF/JPEG/PNG, max 10 MB)")}<input accept=".pdf,.jpg,.jpeg,.png" name="document" type="file" /></label>
                   <div className="field-wide"><button disabled={busy} type="submit">{busy ? t("Saving…") : t("Register employee")}</button></div>
                 </form>
+              </section>
+
+              <section className="student-card">
+                <h2>{t("Payroll")}</h2>
+                {selectedEmployee ? (
+                  <div className="form-grid">
+                    <form className="field-wide form-grid" onSubmit={(event) => void storeSalary(event)}>
+                      <h3 className="field-wide">{t("Salary profile")} — {selectedEmployee.full_name}</h3>
+                      <label>{t("Monthly salary (BDT minor units)")}<input name="monthly_salary" min="0" required type="number" /></label>
+                      <label>{t("Effective date")}<input defaultValue={new Date().toISOString().slice(0, 10)} name="effective_from" required type="date" /></label>
+                      <button className="field-wide" disabled={busy} type="submit">{t("Save salary profile")}</button>
+                    </form>
+                    <form className="field-wide form-grid" onSubmit={(event) => void storePayroll(event)}>
+                      <h3 className="field-wide">{t("Create payroll entry")}</h3>
+                      <label>{t("Period month")}<input name="period_month" pattern="[0-9]{4}-[0-9]{2}" placeholder="2026-12" required /></label>
+                      <label>{t("Allowances")}<input name="allowances_minor" min="0" type="number" defaultValue="0" /></label>
+                      <label>{t("Bonus")}<input name="bonus_minor" min="0" type="number" defaultValue="0" /></label>
+                      <label>{t("Deductions")}<input name="deductions_minor" min="0" type="number" defaultValue="0" /></label>
+                      <button className="field-wide" disabled={busy} type="submit">{t("Create payroll entry")}</button>
+                    </form>
+                  </div>
+                ) : <p>{t("Select an employee to manage salary and payroll.")}</p>}
+                <div className="student-table-wrap">
+                  <table className="student-table">
+                    <thead><tr><th>{t("Employee")}</th><th>{t("Period")}</th><th>{t("Net salary")}</th><th>{t("Status")}</th><th>{t("Action")}</th></tr></thead>
+                    <tbody>
+                      {payrollEntries.map((entry) => (
+                        <tr key={entry.id}>
+                          <td>{entry.employee.name}</td>
+                          <td>{entry.period_month}</td>
+                          <td>{formatNumber(entry.net_salary_minor)}</td>
+                          <td>{translateMessage(entry.status)}</td>
+                          <td>{entry.status === "draft" ? <button disabled={busy} onClick={() => void approvePayroll(entry.id)} type="button">{t("Approve")}</button> : "—"}</td>
+                        </tr>
+                      ))}
+                      {payrollEntries.length === 0 && <tr><td colSpan={5}>{t("No payroll entries.")}</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
               </section>
 
               <section className="student-card">

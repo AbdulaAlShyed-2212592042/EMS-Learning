@@ -31,3 +31,4 @@ coverage/
 *.tsbuildinfo
 .gradle/
 apps/api/.env
+backups/*.dump

@@ -281,6 +281,30 @@ export default function ExaminationManagement() {
     }
   }
 
+  async function downloadMarkSheet() {
+    if (!selected || !marksSubject) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/ems/examinations/${selected.id}/subjects/${marksSubject}/marks/pdf`, {
+        headers: { Accept: "application/pdf" },
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Mark sheet PDF export failed.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `mark-sheet-${selected.name}-${marksSubject}.pdf`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Mark sheet PDF export failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveMarks() {
     if (!selected || !marksSubject) return;
     setBusy(true);
@@ -477,6 +501,7 @@ export default function ExaminationManagement() {
                   <tr key={row.enrollment_id}><td>{row.roll_number}</td><td>{row.student_number}</td><td>{row.student_name}</td><td><select value={row.result_status} onChange={(event) => setMarks((items) => items.map((item, i) => i === index ? { ...item, result_status: event.target.value } : item))}><option value="present">{t("Present")}</option><option value="absent">{t("Absent")}</option><option value="exempt">{t("Exempt")}</option></select></td><td><input disabled={row.result_status !== "present"} min="0" step="0.01" type="number" value={row.marks_obtained ?? ""} onChange={(event) => setMarks((items) => items.map((item, i) => i === index ? { ...item, marks_obtained: event.target.value } : item))} /></td><td><input value={row.remarks ?? ""} onChange={(event) => setMarks((items) => items.map((item, i) => i === index ? { ...item, remarks: event.target.value } : item))} /></td></tr>
                 ))}</tbody></table></div>
                 <div className="inline-actions"><button disabled={busy} type="button" onClick={() => void saveMarks()}>{t("Save")}</button><button disabled={busy} type="button" onClick={() => void marksAction("submit")}>{t("Submit for review")}</button>{isAdmin && <><button disabled={busy} type="button" onClick={() => void marksAction("approve")}>{t("Approve marks")}</button><button className="button-danger" disabled={busy} type="button" onClick={() => void marksAction("reject")}>{t("Reject marks")}</button></>}</div>
+                <div className="inline-actions"><button className="button-secondary" disabled={busy} type="button" onClick={() => void downloadMarkSheet()}>{t("Download mark sheet PDF")}</button></div>
               </>
             )}
           </section>

@@ -326,6 +326,62 @@ final class ExaminationService
         ];
     }
 
+    public function markSheet(Institution $institution, User $actor, string $examId, string $subjectId): array
+    {
+        $exam = $this->findExam($institution, $examId);
+        $subject = ExaminationSubject::query()
+            ->where('institution_id', $institution->id)
+            ->where('examination_id', $exam->id)
+            ->where('public_id', $subjectId)
+            ->with(['subject', 'academicClass', 'section'])
+            ->first();
+        if ($subject === null) throw new NotFoundHttpException('Examination subject not found.');
+
+        $this->ensureTeacherAssignment($actor, $institution, $exam, $subject);
+
+        $enrollments = StudentEnrollment::query()
+            ->where('institution_id', $institution->id)
+            ->where('academic_session_id', $exam->academic_session_id)
+            ->where('class_id', $subject->academic_class_id)
+            ->when($subject->academic_section_id, fn ($q) => $q->where('section_id', $subject->academic_section_id))
+            ->where('status', 'active')
+            ->with('student')
+            ->orderBy('roll_number')
+            ->orderBy('id')
+            ->get();
+
+        $marks = StudentExaminationMark::query()
+            ->where('institution_id', $institution->id)
+            ->where('examination_subject_id', $subject->id)
+            ->whereIn('student_enrollment_id', $enrollments->pluck('id'))
+            ->get()->keyBy('student_enrollment_id');
+
+        $rows = $enrollments->map(static function (StudentEnrollment $enrollment) use ($marks): array {
+            $mark = $marks->get($enrollment->id);
+            return [
+                'student_number' => $enrollment->student->student_number,
+                'student_name' => $enrollment->student->full_name,
+                'roll_number' => $enrollment->roll_number,
+                'marks_obtained' => $mark?->marks_obtained,
+                'result_status' => $mark?->result_status ?? 'present',
+                'workflow_status' => $mark?->workflow_status ?? 'draft',
+                'remarks' => $mark?->remarks,
+            ];
+        })->values();
+
+        return [
+            'examination' => $this->examSummary($exam),
+            'subject' => [
+                'name' => $subject->subject->name,
+                'class' => $subject->academicClass->name,
+                'section' => $subject->section?->name,
+                'full_marks' => (float) $subject->full_marks,
+                'pass_marks' => (float) $subject->pass_marks,
+            ],
+            'rows' => $rows,
+        ];
+    }
+
     public function saveMarks(Institution $institution, User $actor, string $examId, string $subjectId, array $items, Request $request): array
     {
         $exam = $this->findExam($institution, $examId);

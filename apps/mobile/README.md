@@ -1,6 +1,15 @@
 # EMS Android client foundation
 
-The Flutter app currently verifies connectivity to the Laravel readiness API. It is an integration scaffold, not a teacher, student, or parent product workflow.
+The Flutter app connects to the Laravel API, restores a protected Android session, selects an active institution membership, and shows role-aware teacher/student/parent dashboards.
+
+Implemented mobile surfaces:
+
+- Sanctum login/logout and selected-institution context
+- Android encrypted session storage for the bearer token and institution ID
+- English/Bengali preference persistence
+- API readiness, timeout, unavailable, and invalid-response states
+- Teacher, Student, and Parent role-specific navigation context
+- Notice feed and classroom routine reads for permitted roles
 
 ## Development
 

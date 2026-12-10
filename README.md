@@ -1,5 +1,7 @@
 # Education Management System (EMS)
 
+Copyright (c) 2026 Md Abdula Al Shyed. All rights reserved. See [COPYRIGHT.md](COPYRIGHT.md).
+
 This repository is the source workspace for a multi-tenant Education Management System for schools, colleges, and madrasas in Bangladesh. The target product includes a responsive web application, Laravel REST API, Flutter Android application, PostgreSQL, Redis, Docker-based development, Bengali and English localization, and BDT support.
 
 ## Project status
@@ -35,6 +37,25 @@ The Docker Compose configuration and containerized toolchains are present. Compo
 3. Start the existing services with `docker compose up -d`. Build images only when intentionally changing their Dockerfiles or build dependencies.
 4. Open `http://localhost:3000`; the page reports live API, PostgreSQL, and Redis readiness. The direct readiness endpoint is `http://localhost:8000/api/v1/health/ready`.
 5. Run API tests with `docker compose exec -T api php artisan test`.
+
+To run Laravel’s scheduled finance and subscription tasks locally, start the
+optional scheduler profile:
+
+```text
+docker compose --profile scheduler up -d scheduler
+```
+
+Create a PostgreSQL backup in `backups/`:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts/backup-postgres.ps1
+```
+
+Restore a backup into the isolated `ems_restore_test` database:
+
+```text
+powershell -ExecutionPolicy Bypass -File scripts/restore-postgres.ps1 -BackupFile backups/ems-YYYYMMDD-HHmmss.dump -TargetDatabase ems_restore_test -Confirm
+```
 
 The API schema is additive. Apply it with `docker compose exec -T api php artisan migrate --force`, then seed built-in permissions with `docker compose exec -T api php artisan db:seed --force`. See the authentication and tenant API guide for onboarding and access flows.
 

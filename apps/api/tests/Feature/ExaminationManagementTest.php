@@ -124,6 +124,12 @@ final class ExaminationManagementTest extends TestCase
 
         $this->withToken($token)
             ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->get("/api/v1/examinations/{$examId}/subjects/{$subjectId}/marks/pdf")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
             ->putJson("/api/v1/examinations/{$examId}/subjects/{$subjectId}/marks", $base)
             ->assertOk();
     }

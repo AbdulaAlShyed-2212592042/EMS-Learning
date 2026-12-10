@@ -166,6 +166,14 @@ final class AttendanceManagementTest extends TestCase
             ->assertJsonPath('data.summary.0.status', 'absent')
             ->assertJsonPath('data.summary.0.count', 1)
             ->assertJsonPath('data.absent.data.0.employee_id', $this->employeeId);
+        $this->tenantRequest()
+            ->get("/api/v1/attendance/reports/export.pdf?scope=employee&from={$date}&to={$date}")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+        $this->tenantRequest()
+            ->get("/api/v1/attendance/reports/export.xlsx?scope=employee&from={$date}&to={$date}")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
         $this->tenantRequest()
             ->putJson('/api/v1/attendance/students', [

@@ -7,7 +7,7 @@ final class ImportStudentsRequest extends TenantFormRequest
     public function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
         ];
     }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useLocale } from "../lib/i18n";
 
 interface ReadinessResponse {
@@ -12,9 +13,104 @@ interface ApiReadiness {
   body: ReadinessResponse;
 }
 
+interface DashboardData {
+  institution: {
+    name: string;
+    logo_available: boolean;
+    logo_url: string | null;
+  };
+  counts: {
+    students: number;
+    employees: number;
+    members: number;
+    published_results: number;
+    important_notices: number;
+  };
+  attendance_today: {
+    students: { total: number; present: number; absent: number; late: number };
+    employees: { total: number; present: number; absent: number; late: number };
+  };
+  finance: {
+    outstanding_minor: number;
+    currency: string;
+  };
+}
+
+interface Membership {
+  status: string;
+  institution: { id: string; name: string; status: string };
+}
+
+interface CurrentUser {
+  memberships: Membership[];
+}
+
 export default function HomeStatus({ readiness }: { readiness: ApiReadiness | null }) {
   const { t, translateMessage, formatNumber } = useLocale();
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [institutionId, setInstitutionId] = useState("");
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
   const ready = readiness?.httpStatus === 200 && readiness.body.status === "ok";
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const meResponse = await fetch("/api/ems/auth/me", {
+          headers: { Accept: "application/json" },
+        });
+        if (!meResponse.ok) return;
+        const mePayload = await meResponse.json() as { data: CurrentUser };
+        const chosen = mePayload.data.memberships.find((membership) =>
+          membership.status === "active" && membership.institution.status === "active",
+        );
+        if (!chosen) return;
+        setInstitutionId(chosen.institution.id);
+        const dashboardResponse = await fetch("/api/ems/institution/dashboard", {
+          headers: {
+            Accept: "application/json",
+            "X-Institution-ID": chosen.institution.id,
+          },
+        });
+        if (!dashboardResponse.ok) return;
+        const dashboardPayload = await dashboardResponse.json() as { data: DashboardData };
+        setDashboard(dashboardPayload.data);
+      } catch {
+        setDashboard(null);
+      }
+    })();
+  }, []);
+
+  async function uploadLogo(file: File | null) {
+    if (!file || !institutionId) return;
+    setUploading(true);
+    setUploadError("");
+    try {
+      const form = new FormData();
+      form.set("logo", file);
+      const response = await fetch(`/api/ems/institution/logo?institution_id=${encodeURIComponent(institutionId)}`, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: form,
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error((payload as { message?: string }).message ?? "Logo could not be uploaded.");
+      }
+      setDashboard((current) => current ? {
+        ...current,
+        institution: {
+          ...current.institution,
+          logo_available: true,
+          logo_url: `/api/ems/institution/logo?institution_id=${encodeURIComponent(institutionId)}`,
+        },
+      } : current);
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : "Logo could not be uploaded.");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   return (
     <main className="dashboard-page">
@@ -32,6 +128,45 @@ export default function HomeStatus({ readiness }: { readiness: ApiReadiness | nu
           </div>
         </div>
       </section>
+
+      {dashboard && (
+        <section className="dashboard-module-section" aria-label={t("Institution dashboard")}>
+          <div className="dashboard-section-heading">
+            <div>
+              <p className="eyebrow">{t("Institution")}</p>
+              <h2>{dashboard.institution.name}</h2>
+            </div>
+          </div>
+          {dashboard.institution.logo_available && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              alt={dashboard.institution.name}
+              src={`/api/ems/institution/logo?institution_id=${encodeURIComponent(institutionId)}`}
+              style={{ maxWidth: 180, maxHeight: 100, objectFit: "contain" }}
+            />
+          )}
+          <label>
+            {t("Institution logo")}
+            <input
+              accept="image/jpeg,image/png,image/webp"
+              disabled={uploading}
+              type="file"
+              onChange={(event) => void uploadLogo(event.target.files?.[0] ?? null)}
+            />
+          </label>
+          {uploadError && <p className="status-line" role="alert">{translateMessage(uploadError)}</p>}
+          <div className="dashboard-module-grid">
+            <article className="dashboard-module-card"><span>01</span><strong>{formatNumber(dashboard.counts.students)}</strong><small>{t("Students")}</small></article>
+            <article className="dashboard-module-card"><span>02</span><strong>{formatNumber(dashboard.counts.employees)}</strong><small>{t("Employees")}</small></article>
+            <article className="dashboard-module-card"><span>03</span><strong>{formatNumber(dashboard.counts.members)}</strong><small>{t("Members")}</small></article>
+            <article className="dashboard-module-card"><span>04</span><strong>{formatNumber(dashboard.attendance_today.students.present)}</strong><small>{t("Present")} / {t("Students")}</small></article>
+            <article className="dashboard-module-card"><span>05</span><strong>{formatNumber(dashboard.attendance_today.students.absent)}</strong><small>{t("Absent")} / {t("Students")}</small></article>
+            <article className="dashboard-module-card"><span>06</span><strong>{formatNumber(dashboard.counts.published_results)}</strong><small>{t("Published results")}</small></article>
+            <article className="dashboard-module-card"><span>07</span><strong>{formatNumber(dashboard.counts.important_notices)}</strong><small>{t("Important notices")}</small></article>
+            <article className="dashboard-module-card"><span>08</span><strong>{dashboard.finance.currency} {formatNumber(dashboard.finance.outstanding_minor / 100)}</strong><small>{t("Outstanding fees")}</small></article>
+          </div>
+        </section>
+      )}
 
       <section
         aria-labelledby="readiness-title"

@@ -15,6 +15,12 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\ExaminationController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\NoticeController;
+use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\TransportController;
+use App\Http\Controllers\StudentCertificateController;
+use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\InstitutionBranchCalendarController;
+use App\Http\Controllers\HostelController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentAcademicRecordController;
 use App\Http\Controllers\StudentDocumentController;
@@ -95,6 +101,13 @@ Route::prefix('v1')->group(function (): void {
             Route::patch('/academic-subjects/{subject}', [AcademicCatalogController::class, 'updateSubject'])
                 ->middleware('permission:academics.write');
 
+            Route::get('/institution/branches-calendar', [InstitutionBranchCalendarController::class, 'index'])
+                ->middleware('permission:institution.read');
+            Route::post('/institution/branches', [InstitutionBranchCalendarController::class, 'storeBranch'])
+                ->middleware('permission:institution.update');
+            Route::post('/institution/academic-calendar', [InstitutionBranchCalendarController::class, 'storeHoliday'])
+                ->middleware('permission:academics.write');
+
             Route::get('/attendance/students', [AttendanceController::class, 'students'])
                 ->middleware('permission:attendance.manage');
             Route::put('/attendance/students', [AttendanceController::class, 'storeStudents'])
@@ -105,10 +118,20 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:attendance.write');
             Route::get('/attendance/reports', [AttendanceController::class, 'reports'])
                 ->middleware('permission:attendance.manage');
+            Route::get('/attendance/reports/export.pdf', [AttendanceController::class, 'exportPdf'])
+                ->middleware('permission:attendance.manage');
+            Route::get('/attendance/reports/export.xlsx', [AttendanceController::class, 'exportXlsx'])
+                ->middleware('permission:attendance.manage');
 
             Route::get('/students/export.csv', [StudentImportExportController::class, 'export'])
                 ->middleware('permission:students.export');
+            Route::get('/students/export.xlsx', [StudentImportExportController::class, 'exportXlsx'])
+                ->middleware('permission:students.export');
+            Route::get('/students/export.pdf', [StudentImportExportController::class, 'exportPdf'])
+                ->middleware('permission:students.export');
             Route::post('/students/import.csv', [StudentImportExportController::class, 'import'])
+                ->middleware('permission:students.import');
+            Route::post('/students/import.xlsx', [StudentImportExportController::class, 'importXlsx'])
                 ->middleware('permission:students.import');
             Route::get('/students', [StudentController::class, 'index'])
                 ->middleware('permission:students.read');
@@ -165,6 +188,14 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:employees.read');
             Route::post('/employees', [EmployeeController::class, 'store'])
                 ->middleware('permission:employees.create');
+            Route::get('/employees/payroll', [EmployeeController::class, 'payrollIndex'])
+                ->middleware('permission:employees.payroll.read');
+            Route::post('/employees/payroll', [EmployeeController::class, 'storePayroll'])
+                ->middleware('permission:employees.payroll.manage');
+            Route::post('/employees/payroll/{entry}/approve', [EmployeeController::class, 'approvePayroll'])
+                ->middleware('permission:employees.payroll.manage');
+            Route::post('/employees/{employee}/salary', [EmployeeController::class, 'storeSalary'])
+                ->middleware('permission:employees.payroll.manage');
             Route::get('/employees/leave-applications', [EmployeeController::class, 'leaveIndex'])
                 ->middleware('permission:employees.leave.read');
             Route::get('/employees/{employee}/documents', [EmployeeDocumentController::class, 'index'])
@@ -197,6 +228,16 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:employees.update');
 
             Route::get('/institution', [InstitutionController::class, 'show'])
+                ->middleware('permission:institution.read');
+            Route::get('/institution/settings', [InstitutionController::class, 'settings'])
+                ->middleware('permission:institution.read');
+            Route::patch('/institution/settings', [InstitutionController::class, 'updateSettings'])
+                ->middleware('permission:institution.update');
+            Route::get('/institution/dashboard', [InstitutionController::class, 'dashboard'])
+                ->middleware('permission:institution.read');
+            Route::post('/institution/logo', [InstitutionController::class, 'storeLogo'])
+                ->middleware('permission:institution.update');
+            Route::get('/institution/logo', [InstitutionController::class, 'logo'])
                 ->middleware('permission:institution.read');
             Route::patch('/institution', [InstitutionController::class, 'update'])
                 ->middleware('permission:institution.update');
@@ -242,6 +283,127 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:notices.read');
             Route::post('/institution/finance-approvers', [InstitutionController::class, 'assignFinanceApprover'])
                 ->middleware('permission:members.manage');
+            Route::get('/support/tickets', [PlatformInstitutionController::class, 'institutionSupportIndex'])
+                ->middleware('permission:institution.read');
+            Route::post('/support/tickets', [PlatformInstitutionController::class, 'institutionSupportStore'])
+                ->middleware('permission:institution.read');
+
+            Route::get('/library/categories', [LibraryController::class, 'categories'])
+                ->middleware('permission:library.read');
+            Route::post('/library/categories', [LibraryController::class, 'storeCategory'])
+                ->middleware('permission:library.manage');
+            Route::get('/library/books', [LibraryController::class, 'books'])
+                ->middleware('permission:library.read');
+            Route::post('/library/books', [LibraryController::class, 'storeBook'])
+                ->middleware('permission:library.manage');
+            Route::get('/library/students', [LibraryController::class, 'students'])
+                ->middleware('permission:library.read');
+            Route::get('/library/cards', [LibraryController::class, 'cards'])
+                ->middleware('permission:library.read');
+            Route::post('/library/cards', [LibraryController::class, 'storeCard'])
+                ->middleware('permission:library.manage');
+            Route::patch('/library/cards/{card}', [LibraryController::class, 'updateCardStatus'])
+                ->middleware('permission:library.manage');
+            Route::get('/library/issues', [LibraryController::class, 'issues'])
+                ->middleware('permission:library.read');
+            Route::post('/library/issues', [LibraryController::class, 'storeIssue'])
+                ->middleware('permission:library.manage');
+            Route::post('/library/issues/{issue}/return', [LibraryController::class, 'returnIssue'])
+                ->middleware('permission:library.manage');
+
+            Route::get('/transport/vehicles', [TransportController::class, 'vehicles'])
+                ->middleware('permission:transport.read');
+            Route::post('/transport/vehicles', [TransportController::class, 'storeVehicle'])
+                ->middleware('permission:transport.manage');
+            Route::get('/transport/drivers', [TransportController::class, 'drivers'])
+                ->middleware('permission:transport.read');
+            Route::post('/transport/drivers', [TransportController::class, 'storeDriver'])
+                ->middleware('permission:transport.manage');
+            Route::get('/transport/routes', [TransportController::class, 'routes'])
+                ->middleware('permission:transport.read');
+            Route::post('/transport/routes', [TransportController::class, 'storeRoute'])
+                ->middleware('permission:transport.manage');
+            Route::get('/transport/students', [TransportController::class, 'students'])
+                ->middleware('permission:transport.read');
+            Route::get('/transport/assignments', [TransportController::class, 'assignments'])
+                ->middleware('permission:transport.read');
+            Route::post('/transport/assignments', [TransportController::class, 'storeAssignment'])
+                ->middleware('permission:transport.manage');
+            Route::get('/transport/fees', [TransportController::class, 'feeConfigurations'])
+                ->middleware('permission:transport.read');
+            Route::post('/transport/fees', [TransportController::class, 'storeFeeConfiguration'])
+                ->middleware('permission:transport.manage');
+            Route::get('/transport/fee-assignments', [TransportController::class, 'feeAssignments'])
+                ->middleware('permission:transport.read');
+            Route::post('/transport/fee-assignments', [TransportController::class, 'storeFeeAssignment'])
+                ->middleware('permission:transport.manage');
+
+            Route::get('/certificates/students', [StudentCertificateController::class, 'students'])
+                ->middleware('permission:certificates.read');
+            Route::get('/certificates/templates', [StudentCertificateController::class, 'templates'])
+                ->middleware('permission:certificates.read');
+            Route::post('/certificates/templates', [StudentCertificateController::class, 'storeTemplate'])
+                ->middleware('permission:certificates.manage');
+            Route::patch('/certificates/templates/{template}', [StudentCertificateController::class, 'updateTemplate'])
+                ->middleware('permission:certificates.manage');
+            Route::get('/certificates', [StudentCertificateController::class, 'index'])
+                ->middleware('permission:certificates.read');
+            Route::post('/certificates/issue', [StudentCertificateController::class, 'issue'])
+                ->middleware('permission:certificates.manage');
+            Route::post('/certificates/{certificate}/revoke', [StudentCertificateController::class, 'revoke'])
+                ->middleware('permission:certificates.manage');
+            Route::get('/certificates/{certificate}/pdf', [StudentCertificateController::class, 'pdf'])
+                ->middleware('permission:certificates.read');
+
+            Route::get('/inventory/suppliers', [InventoryController::class, 'suppliers'])
+                ->middleware('permission:inventory.read');
+            Route::post('/inventory/suppliers', [InventoryController::class, 'storeSupplier'])
+                ->middleware('permission:inventory.manage');
+            Route::get('/inventory/categories', [InventoryController::class, 'categories'])
+                ->middleware('permission:inventory.read');
+            Route::post('/inventory/categories', [InventoryController::class, 'storeCategory'])
+                ->middleware('permission:inventory.manage');
+            Route::get('/inventory/items', [InventoryController::class, 'items'])
+                ->middleware('permission:inventory.read');
+            Route::post('/inventory/items', [InventoryController::class, 'storeItem'])
+                ->middleware('permission:inventory.manage');
+            Route::get('/inventory/purchases', [InventoryController::class, 'purchases'])
+                ->middleware('permission:inventory.read');
+            Route::post('/inventory/purchases', [InventoryController::class, 'storePurchase'])
+                ->middleware('permission:inventory.manage');
+            Route::get('/inventory/movements', [InventoryController::class, 'movements'])
+                ->middleware('permission:inventory.read');
+            Route::post('/inventory/issue', [InventoryController::class, 'issue'])
+                ->middleware('permission:inventory.manage');
+            Route::post('/inventory/adjustments', [InventoryController::class, 'adjust'])
+                ->middleware('permission:inventory.manage');
+            Route::post('/inventory/movements/{movement}/reverse', [InventoryController::class, 'reverse'])
+                ->middleware('permission:inventory.manage');
+
+            Route::get('/hostels', [HostelController::class, 'hostels'])
+                ->middleware('permission:hostel.read');
+            Route::post('/hostels', [HostelController::class, 'storeHostel'])
+                ->middleware('permission:hostel.manage');
+            Route::get('/hostel/rooms', [HostelController::class, 'rooms'])
+                ->middleware('permission:hostel.read');
+            Route::post('/hostel/rooms', [HostelController::class, 'storeRoom'])
+                ->middleware('permission:hostel.manage');
+            Route::get('/hostel/students', [HostelController::class, 'students'])
+                ->middleware('permission:hostel.read');
+            Route::get('/hostel/allocations', [HostelController::class, 'allocations'])
+                ->middleware('permission:hostel.read');
+            Route::post('/hostel/allocations', [HostelController::class, 'storeAllocation'])
+                ->middleware('permission:hostel.manage');
+            Route::post('/hostel/allocations/{allocation}/release', [HostelController::class, 'releaseAllocation'])
+                ->middleware('permission:hostel.manage');
+            Route::get('/hostel/fees', [HostelController::class, 'fees'])
+                ->middleware('permission:hostel.read');
+            Route::post('/hostel/fees', [HostelController::class, 'storeFee'])
+                ->middleware('permission:hostel.manage');
+            Route::get('/hostel/fee-assignments', [HostelController::class, 'feeAssignments'])
+                ->middleware('permission:hostel.read');
+            Route::post('/hostel/fee-assignments', [HostelController::class, 'storeFeeAssignment'])
+                ->middleware('permission:hostel.manage');
 
             Route::get('/examinations', [ExaminationController::class, 'index'])
                 ->middleware('permission:examinations.read');
@@ -260,6 +422,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/examinations/{examination}/schedules', [ExaminationController::class, 'schedule'])
                 ->middleware('permission:examinations.manage');
             Route::get('/examinations/{examination}/subjects/{subject}/marks', [ExaminationController::class, 'marks'])
+                ->middleware('permission:examinations.marks.submit');
+            Route::get('/examinations/{examination}/subjects/{subject}/marks/pdf', [ExaminationController::class, 'markSheetPdf'])
                 ->middleware('permission:examinations.marks.submit');
             Route::put('/examinations/{examination}/subjects/{subject}/marks', [ExaminationController::class, 'saveMarks'])
                 ->middleware('permission:examinations.marks.submit');
@@ -280,6 +444,26 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/students/{student}/results', [ExaminationController::class, 'studentResults'])
                 ->middleware('permission:results.read');
 
+            Route::get('/finance/accounts', [FinanceController::class, 'accounts'])
+                ->middleware('permission:finance.ledger.read');
+            Route::post('/finance/accounts', [FinanceController::class, 'storeAccount'])
+                ->middleware('permission:finance.write');
+            Route::patch('/finance/accounts/{account}', [FinanceController::class, 'updateAccount'])
+                ->middleware('permission:finance.write');
+            Route::get('/finance/transactions', [FinanceController::class, 'transactions'])
+                ->middleware('permission:finance.ledger.read');
+            Route::post('/finance/transactions', [FinanceController::class, 'storeLedgerEntry'])
+                ->middleware('permission:finance.write');
+            Route::post('/finance/transactions/{transaction}/reverse', [FinanceController::class, 'reverseLedgerEntry'])
+                ->middleware('permission:finance.adjust');
+            Route::post('/finance/transfers', [FinanceController::class, 'storeTransfer'])
+                ->middleware('permission:finance.write');
+            Route::get('/finance/cashbook', [FinanceController::class, 'cashbook'])
+                ->middleware('permission:finance.ledger.read');
+            Route::get('/finance/ledger-reports', [FinanceController::class, 'ledgerReports'])
+                ->middleware('permission:finance.ledger.read');
+            Route::get('/finance/ledger-export.csv', [FinanceController::class, 'exportLedger'])
+                ->middleware('permission:finance.ledger.read');
             Route::get('/finance/categories', [FinanceController::class, 'categories'])
                 ->middleware('permission:finance.ledger.read');
             Route::get('/finance/academic-years', [FinanceController::class, 'academicYears'])
@@ -343,11 +527,31 @@ Route::prefix('v1')->group(function (): void {
         });
 
         Route::prefix('platform')
-            ->middleware('platform.permission:platform.institutions.read')
             ->group(function (): void {
-                Route::get('/institutions', [PlatformInstitutionController::class, 'index']);
+                Route::get('/institutions', [PlatformInstitutionController::class, 'index'])
+                    ->middleware('platform.permission:platform.institutions.read');
                 Route::post('/institutions/{institution}/approve', [PlatformInstitutionController::class, 'approve'])
                     ->middleware('platform.permission:platform.institutions.approve');
+                Route::get('/plans', [PlatformInstitutionController::class, 'plans'])
+                    ->middleware('platform.permission:platform.plans.manage');
+                Route::post('/plans', [PlatformInstitutionController::class, 'storePlan'])
+                    ->middleware('platform.permission:platform.plans.manage');
+                Route::patch('/institutions/{institution}/subscription', [PlatformInstitutionController::class, 'updateSubscription'])
+                    ->middleware('platform.permission:platform.subscriptions.manage');
+                Route::get('/institutions/{institution}/usage', [PlatformInstitutionController::class, 'usage'])
+                    ->middleware('platform.permission:platform.usage.read');
+                Route::get('/report', [PlatformInstitutionController::class, 'systemReport'])
+                    ->middleware('platform.permission:platform.usage.read');
+                Route::get('/settings', [PlatformInstitutionController::class, 'settings'])
+                    ->middleware('platform.permission:platform.settings.manage');
+                Route::patch('/settings', [PlatformInstitutionController::class, 'updateSettings'])
+                    ->middleware('platform.permission:platform.settings.manage');
+                Route::get('/support/tickets', [PlatformInstitutionController::class, 'supportIndex'])
+                    ->middleware('platform.permission:platform.support.manage');
+                Route::get('/support/tickets/{ticket}', [PlatformInstitutionController::class, 'supportShow'])
+                    ->middleware('platform.permission:platform.support.manage');
+                Route::post('/support/tickets/{ticket}/messages', [PlatformInstitutionController::class, 'supportMessage'])
+                    ->middleware('platform.permission:platform.support.manage');
             });
     });
 });

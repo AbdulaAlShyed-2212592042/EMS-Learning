@@ -42,6 +42,8 @@ final class BuiltInRoles
             'employees.leave.apply' => ['Employee leave: apply', 'Submit an employee leave application.'],
             'employees.leave.manage' => ['Employee leave: manage', 'View and submit leave applications for institution employees.'],
             'employees.leave.approve' => ['Employee leave: decide', 'Approve or reject employee leave applications.'],
+            'employees.payroll.read' => ['Employee payroll: view', 'View employee salary profiles and payroll entries.'],
+            'employees.payroll.manage' => ['Employee payroll: manage', 'Create, approve, and report employee payroll.'],
             'attendance.read' => ['Attendance: view', 'View attendance information.'],
             'attendance.manage' => ['Attendance: manage', 'View institution-wide attendance rosters and reports.'],
             'attendance.write' => ['Attendance: record', 'Record attendance.'],
@@ -64,8 +66,23 @@ final class BuiltInRoles
             'finance.adjust' => ['Finance: adjust', 'Apply audited invoice discounts, waivers, or deadline extensions.'],
             'notices.read' => ['Notices: view', 'View institution notices.'],
             'notices.write' => ['Notices: manage', 'Manage institution notices.'],
+            'library.read' => ['Library: view', 'View library catalog, cards, issues, and fines.'],
+            'library.manage' => ['Library: manage', 'Manage library catalog, cards, loans, returns, and fines.'],
+            'transport.read' => ['Transport: view', 'View vehicles, drivers, routes, student assignments, and fee records.'],
+            'transport.manage' => ['Transport: manage', 'Manage tenant transport setup, assignments, and fee configuration.'],
+            'certificates.read' => ['Student certificates: view', 'View tenant student certificate templates and issued certificates.'],
+            'certificates.manage' => ['Student certificates: manage', 'Create templates, issue certificates, and record revocations.'],
+            'inventory.read' => ['Inventory: view', 'View tenant inventory, suppliers, purchases and stock movements.'],
+            'inventory.manage' => ['Inventory: manage', 'Manage tenant inventory and record auditable stock movements.'],
+            'hostel.read' => ['Hostel: view', 'View hostels, rooms, student allocations, and hostel fees.'],
+            'hostel.manage' => ['Hostel: manage', 'Manage hostels, rooms, allocations, and hostel fees.'],
             'platform.institutions.read' => ['Institutions: platform view', 'View platform institutions.'],
             'platform.institutions.approve' => ['Institutions: platform approval', 'Approve platform institutions.'],
+            'platform.plans.manage' => ['Subscription plans: manage', 'Create and manage platform subscription plans.'],
+            'platform.subscriptions.manage' => ['Subscriptions: manage', 'Manage institution trials, grace periods and read-only mode.'],
+            'platform.support.manage' => ['Support: manage', 'View and resolve platform support tickets.'],
+            'platform.usage.read' => ['Usage: view', 'View institution usage and capacity summaries.'],
+            'platform.settings.manage' => ['Platform settings: manage', 'Manage global EMS platform settings.'],
         ];
     }
 
@@ -85,6 +102,9 @@ final class BuiltInRoles
                 'name' => 'Accountant',
                 'permissions' => [
                     'institution.read',
+                    'employees.read',
+                    'employees.payroll.read',
+                    'employees.payroll.manage',
                     'finance.read',
                     'finance.ledger.read',
                     'finance.write',
@@ -92,6 +112,9 @@ final class BuiltInRoles
                     'finance.refunds.request',
                     'finance.refunds.approve',
                     'finance.adjust',
+                    'inventory.read',
+                    'hostel.read',
+                    'transport.read',
                     'notices.read',
                 ],
             ],
@@ -137,6 +160,38 @@ final class BuiltInRoles
                     'notices.read',
                 ],
             ],
+            'librarian' => [
+                'name' => 'Librarian',
+                'permissions' => [
+                    'institution.read',
+                    'library.read',
+                    'library.manage',
+                ],
+            ],
+            'transport_coordinator' => [
+                'name' => 'Transport Coordinator',
+                'permissions' => [
+                    'institution.read',
+                    'transport.read',
+                    'transport.manage',
+                ],
+            ],
+            'inventory_manager' => [
+                'name' => 'Inventory Manager',
+                'permissions' => [
+                    'institution.read',
+                    'inventory.read',
+                    'inventory.manage',
+                ],
+            ],
+            'hostel_manager' => [
+                'name' => 'Hostel Manager',
+                'permissions' => [
+                    'institution.read',
+                    'hostel.read',
+                    'hostel.manage',
+                ],
+            ],
         ];
     }
 
@@ -148,6 +203,11 @@ final class BuiltInRoles
                 'permissions' => [
                     'platform.institutions.read',
                     'platform.institutions.approve',
+                    'platform.plans.manage',
+                    'platform.subscriptions.manage',
+                    'platform.support.manage',
+                    'platform.usage.read',
+                    'platform.settings.manage',
                 ],
             ],
         ];

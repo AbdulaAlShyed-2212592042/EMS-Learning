@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
 final class StudentManagementTest extends TestCase
@@ -46,6 +48,48 @@ final class StudentManagementTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         [$this->institution, $this->token] = $this->createTenant('Admission School', 'admission-admin@example.test');
         $this->academic = $this->createAcademicStructure($this->institution, $this->token);
+    }
+
+    public function test_xlsx_import_and_export_work_with_real_workbook_files(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'ems-xlsx-');
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->fromArray([
+            ['full_name', 'gender', 'date_of_birth', 'academic_session_id', 'class_id', 'roll_number'],
+            ['XLSX Student', 'female', '2012-01-01', $this->academic['session'], $this->academic['class'], '44'],
+        ], null, 'A1');
+        (new Xlsx($spreadsheet))->save($path);
+        $spreadsheet->disconnectWorksheets();
+
+        $uploaded = new UploadedFile(
+            $path,
+            'students.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true,
+        );
+        $this->tenantRequest()
+            ->post('/api/v1/students/import.xlsx', ['file' => $uploaded])
+            ->assertOk()
+            ->assertJsonPath('data.imported', 1)
+            ->assertJsonCount(0, 'data.errors');
+
+        $this->tenantRequest()
+            ->get('/api/v1/students/export.xlsx')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $this->tenantRequest()
+            ->get('/api/v1/students/export.pdf')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+
+        $this->assertDatabaseHas('students', [
+            'institution_id' => $this->institution->id,
+            'full_name' => 'XLSX Student',
+        ]);
+        @unlink($path);
     }
 
     public function test_admission_approval_search_update_transfer_and_withdraw_preserve_history(): void

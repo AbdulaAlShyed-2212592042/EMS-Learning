@@ -3,6 +3,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'src/api_health_client.dart';
+import 'src/ems_api_client.dart';
+import 'src/secure_session.dart';
+import 'src/mobile_shell.dart';
 
 typedef HealthCheck = Future<ApiHealthResult> Function();
 typedef LocaleSaver = Future<void> Function(String languageCode);
@@ -46,11 +49,15 @@ class EmsApp extends StatefulWidget {
     this.loadHealth,
     this.initialLanguageCode = 'en',
     this.saveLocale,
+    this.apiClient,
+    this.secureSession,
   });
 
   final HealthCheck? loadHealth;
   final String initialLanguageCode;
   final LocaleSaver? saveLocale;
+  final EmsApiClient? apiClient;
+  final SecureSession? secureSession;
 
   @override
   State<EmsApp> createState() => _EmsAppState();
@@ -104,8 +111,10 @@ class _EmsAppState extends State<EmsApp> {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF176B52)),
         useMaterial3: true,
       ),
-      home: ReadinessPage(
+      home: MobileShell(
         loadHealth: widget.loadHealth ?? ApiHealthClient().check,
+        apiClient: widget.apiClient ?? EmsApiClient(),
+        secureSession: widget.secureSession ?? SecureSession(),
         locale: _locale,
         localeError: _localeError,
         onLocaleChanged: _changeLocale,

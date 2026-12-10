@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const accessCookie = "ems_access_token";
 const allowedRoots = new Set([
   "academic-classes",
+  "academic-calendar",
   "academic-class-levels",
   "academic-departments",
   "academic-groups",
@@ -15,12 +16,24 @@ const allowedRoots = new Set([
   "attendance",
   "classroom",
   "auth",
+  "certificates",
   "employees",
   "examinations",
   "finance",
+  "hostel",
+  "hostels",
   "institution",
+  "institution-settings",
+  "institution/settings",
+  "institution/dashboard",
+  "institution/logo",
+  "inventory",
+  "library",
   "notices",
+  "platform",
   "students",
+  "support",
+  "transport",
 ]);
 
 interface RouteContext {
@@ -53,7 +66,12 @@ async function proxy(request: NextRequest, context: RouteContext) {
       "institution/members",
       "institution/permissions",
       "institution/roles",
+      "institution/branches-calendar",
+      "institution/branches",
+      "institution/academic-calendar",
+      "institution/dashboard",
       "institution/finance-approvers",
+      "institution/settings",
     ].includes(segments.join("/")) &&
     !/^institution\/members\/[^/]+\/roles$/.test(segments.join("/")) &&
     !/^institution\/roles\/[^/]+$/.test(segments.join("/"))

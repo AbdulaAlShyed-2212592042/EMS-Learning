@@ -368,6 +368,51 @@ final class EmployeeManagementTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_tenant_payroll_salary_profile_entry_approval_and_report_work(): void
+    {
+        $employee = $this->registerEmployee(['employee_number' => 'EMP-PAYROLL'])->assertCreated();
+        $employeeId = $employee->json('data.id');
+
+        $this->tenantRequest()
+            ->postJson("/api/v1/employees/{$employeeId}/salary", [
+                'monthly_salary' => 5000000,
+                'effective_from' => '2026-01-01',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.monthly_salary_minor', 5000000);
+
+        $entry = $this->tenantRequest()
+            ->postJson('/api/v1/employees/payroll', [
+                'employee_public_id' => $employeeId,
+                'period_month' => '2026-12',
+                'allowances_minor' => 500000,
+                'bonus_minor' => 250000,
+                'deductions_minor' => 300000,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.net_salary_minor', 5450000)
+            ->json('data.id');
+
+        $this->tenantRequest()
+            ->postJson("/api/v1/employees/payroll/{$entry}/approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'approved');
+
+        $this->tenantRequest()
+            ->getJson('/api/v1/employees/payroll?period_month=2026-12')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.status', 'approved')
+            ->assertJsonPath('data.0.net_salary_minor', 5450000);
+
+        $this->assertDatabaseHas('employee_payroll_entries', [
+            'institution_id' => $this->institution->id,
+            'period_month' => '2026-12',
+            'status' => 'approved',
+            'net_salary_minor' => 5450000,
+        ]);
+    }
+
     private function registerEmployee(array $overrides = [])
     {
         $data = [

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\InstitutionSubscription;
 use App\Models\Membership;
 use Closure;
 use Illuminate\Http\Request;
@@ -27,6 +28,45 @@ final class ResolveInstitution
 
         if ($membership === null) {
             return response()->json(['message' => 'Institution not found.'], 404);
+        }
+
+        $subscription = InstitutionSubscription::query()
+            ->with('plan')
+            ->where('institution_id', $membership->institution_id)
+            ->lockForUpdate()
+            ->first();
+        if ($subscription !== null) {
+            $today = today();
+            $changed = false;
+            if (in_array($subscription->status, ['trial', 'active'], true)
+                && $subscription->ends_on !== null
+                && $subscription->ends_on->lt($today)) {
+                $graceEnds = $subscription->grace_ends_on;
+                if ($graceEnds === null) {
+                    $graceDays = $subscription->plan?->grace_days ?? 7;
+                    $graceEnds = $subscription->ends_on->copy()->addDays($graceDays);
+                    $subscription->grace_ends_on = $graceEnds;
+                }
+                if ($today->lte($graceEnds)) {
+                    $subscription->status = 'grace';
+                    $subscription->read_only = false;
+                } else {
+                    $subscription->status = 'expired';
+                    $subscription->read_only = true;
+                }
+                $changed = true;
+            } elseif ($subscription->status === 'cancelled') {
+                $subscription->read_only = true;
+                $changed = true;
+            }
+            if ($changed) $subscription->save();
+            $request->attributes->set('currentSubscription', $subscription);
+            if ($subscription->read_only
+                && ! in_array(strtoupper($request->method()), ['GET', 'HEAD', 'OPTIONS'], true)) {
+                return response()->json([
+                    'message' => 'This institution is in read-only mode because its subscription is expired.',
+                ], 423);
+            }
         }
 
         $request->attributes->set('currentInstitution', $membership->institution);

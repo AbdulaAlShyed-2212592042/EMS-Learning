@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Model;
 
 final class Institution extends Model
@@ -20,6 +21,10 @@ final class Institution extends Model
         'created_by',
         'approved_by',
         'approved_at',
+        'logo_path',
+        'logo_original_name',
+        'logo_mime_type',
+        'logo_byte_size',
     ];
 
     protected function casts(): array
@@ -52,5 +57,10 @@ final class Institution extends Model
     public function roles(): HasMany
     {
         return $this->hasMany(Role::class);
+    }
+
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(InstitutionSubscription::class);
     }
 }

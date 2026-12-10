@@ -1,6 +1,6 @@
 # EMS Web Application: Conceptual Data Model
 
-**Status:** Identity/tenant, academic, attendance, employee, student progression (migration 18), and initial fees/payments schemas (migration 19) are implemented in Laravel migrations. Further business entities remain conceptual and are not yet implemented.
+**Status:** Identity/tenant, academic, attendance, employee, student progression, fees/payments (migrations 18–20), accounts/ledger (migration 26), Section 12 library (migration 27), Section 13 transport (migration 28), and student certificates (migration 29) are implemented in Laravel migrations.
 **Scope:** Shared web/API/Android platform; tenant-owned institution data
 
 ## 1. Modeling rules
@@ -94,18 +94,50 @@ erDiagram
     PAYMENT ||--o{ PAYMENT_ALLOCATION : allocated
     PAYMENT ||--o| MONEY_RECEIPT : evidenced_by
     PAYMENT ||--o{ FINANCIAL_ADJUSTMENT : corrected_by
+    INSTITUTION ||--o{ FINANCE_ACCOUNT : owns
+    FINANCE_ACCOUNT ||--o{ FINANCE_LEDGER_POSTING : receives
+    FINANCE_LEDGER_TRANSACTION ||--|{ FINANCE_LEDGER_POSTING : posts
+    FINANCE_LEDGER_TRANSACTION o|--o| FINANCE_LEDGER_TRANSACTION : reversed_by
     INSTITUTION ||--o{ AUDIT_EVENT : records
 
     INSTITUTION ||--o{ NOTICE : publishes
     NOTICE ||--o{ NOTICE_DELIVERY : tracks
     MEMBERSHIP ||--o{ NOTICE_DELIVERY : receives
+    INSTITUTION ||--o{ LIBRARY_CATEGORY : defines
+    INSTITUTION ||--o{ LIBRARY_BOOK : owns
+    LIBRARY_CATEGORY o|--o{ LIBRARY_BOOK : categorizes
+    LIBRARY_BOOK ||--|{ LIBRARY_BOOK_COPY : stocks
+    INSTITUTION ||--o{ LIBRARY_CARD : issues
+    STUDENT ||--o{ LIBRARY_CARD : holds
+    LIBRARY_CARD ||--o{ LIBRARY_ISSUE : authorizes
+    STUDENT ||--o{ LIBRARY_ISSUE : borrows
+    LIBRARY_BOOK_COPY ||--o{ LIBRARY_ISSUE : loan_history
+    LIBRARY_ISSUE ||--o| LIBRARY_FINE : assesses
+    INSTITUTION ||--o{ TRANSPORT_VEHICLE : owns
+    INSTITUTION ||--o{ TRANSPORT_DRIVER : registers
+    TRANSPORT_VEHICLE ||--o{ TRANSPORT_ROUTE : serves
+    TRANSPORT_DRIVER ||--o{ TRANSPORT_ROUTE : drives
+    TRANSPORT_ROUTE ||--|{ TRANSPORT_ROUTE_STOP : orders
+    STUDENT ||--o{ TRANSPORT_ASSIGNMENT : receives
+    TRANSPORT_ROUTE ||--o{ TRANSPORT_ASSIGNMENT : assigns
+    TRANSPORT_ROUTE_STOP ||--o{ TRANSPORT_ASSIGNMENT : boards_at
+    INSTITUTION ||--o{ TRANSPORT_FEE_CONFIGURATION : defines
+    TRANSPORT_FEE_CONFIGURATION ||--o{ TRANSPORT_FEE_ASSIGNMENT : assigned_as
+    STUDENT ||--o{ TRANSPORT_FEE_ASSIGNMENT : receives
+    INSTITUTION ||--o{ STUDENT_CERTIFICATE_TEMPLATE : defines
+    STUDENT ||--o{ STUDENT_CERTIFICATE : receives
+    STUDENT_CERTIFICATE_TEMPLATE ||--o{ STUDENT_CERTIFICATE : issues_from
     INSTITUTION ||--o{ SUBSCRIPTION : subscribes
     SUBSCRIPTION_PLAN ||--o{ SUBSCRIPTION : selected_for
 ```
 
 The diagram omits detailed fields and some service-module entities to remain readable. Web and Android are clients of the same API and therefore share this logical data model.
 
-The implemented physical schema covers users, institutions, memberships, roles, permissions, role assignments, Sanctum tokens, login history, audit events, tenant-owned academic years and class levels, sessions/classes/sections/groups/shifts, departments, subjects, class/session/section offerings, class-teacher assignment history, normalized teacher-subject assignments, capacities and lifecycle statuses, students, guardians, enrollment history, student/employee attendance records, status history, student document metadata, employees, employment/status history, qualifications, employee documents, leave applications, examinations, exam subjects/schedules, marks, grading ranges, calculated/published results, and result revisions. Migrations `2026_12_04_000011_create_academic_and_student_tables.php`, `2026_12_04_000012_create_employee_management_tables.php`, and `2026_12_04_000013_extend_academic_structure.php` create the academic/student/employee schemas; migrations `2026_12_04_000014_create_attendance_tables.php` and `2026_12_04_000015_constrain_attendance_statuses.php` add tenant-scoped attendance; migrations `2026_12_04_000016_add_academic_years_levels_and_statuses.php` and `2026_12_04_000017_scope_academic_subject_and_teacher_assignments.php` add years, class levels, lifecycle status, section-specific offerings, and normalized subject references. Migration `2026_12_04_000018_create_student_academic_records.php` adds promotion/repetition decisions and failed-subject notes, previous-school records, and tenant/student-aware scholarship records. Migration `2026_12_05_000019_create_fee_payment_records.php` adds tenant-owned fee categories and assignments, invoices, payment attempts, allocations, student credit, scholarship applications, invoice adjustments, refunds, and receipt snapshots. Migrations `2026_12_05_000021_create_examination_result_tables.php` and `2026_12_05_000022_strengthen_examination_constraints.php` add Examination/Section 08. Migration `2026_12_05_000023_add_public_ids_to_roles.php` adds tenant-safe public identifiers to built-in and custom institution roles. Migration `2026_12_05_000024_create_classroom_routines_and_assignments.php` adds tenant-scoped class routines and homework assignments. Migration `2026_12_05_000025_create_notice_board_tables.php` adds tenant-scoped notices and read delivery records. Migrations 1–25 are applied in the development database. These are initial physical schemas, not coverage of every academic, payroll, attendance, or employee requirement.
+Migration `2026_12_08_000028_create_transport_tables.php` adds the initial transport schema: tenant-owned vehicles and drivers, routes with ordered stops, admitted-student route assignments, and distinct fee configuration and assignment records. No fee invoice or payment linkage is created.
+
+The implemented physical schema covers users, institutions, memberships, roles, permissions, role assignments, Sanctum tokens, login history, audit events, tenant-owned academic years and class levels, sessions/classes/sections/groups/shifts, departments, subjects, class/session/section offerings, class-teacher assignment history, normalized teacher-subject assignments, capacities and lifecycle statuses, students, guardians, enrollment history, student/employee attendance records, status history, student document metadata, employees, employment/status history, qualifications, employee documents, leave applications, examinations, exam subjects/schedules, marks, grading ranges, calculated/published results, and result revisions. Migrations `2026_12_04_000011_create_academic_and_student_tables.php`, `2026_12_04_000012_create_employee_management_tables.php`, and `2026_12_04_000013_extend_academic_structure.php` create the academic/student/employee schemas; migrations `2026_12_04_000014_create_attendance_tables.php` and `2026_12_04_000015_constrain_attendance_statuses.php` add tenant-scoped attendance; migrations `2026_12_04_000016_add_academic_years_levels_and_statuses.php` and `2026_12_04_000017_scope_academic_subject_and_teacher_assignments.php` add years, class levels, lifecycle status, section-specific offerings, and normalized subject references. Migration `2026_12_04_000018_create_student_academic_records.php` adds promotion/repetition decisions and failed-subject notes, previous-school records, and tenant/student-aware scholarship records. Migration `2026_12_05_000019_create_fee_payment_records.php` adds tenant-owned fee categories and assignments, invoices, payment attempts, allocations, student credit, scholarship applications, invoice adjustments, refunds, and receipt snapshots; migration `2026_12_05_000020_expand_finance_workflows.php` strengthens tenant academic references and adjustment decisions. Migrations `2026_12_05_000021_create_examination_result_tables.php` and `2026_12_05_000022_strengthen_examination_constraints.php` add Examination/Section 08. Migration `2026_12_05_000023_add_public_ids_to_roles.php` adds tenant-safe public identifiers to built-in and custom institution roles. Migration `2026_12_05_000024_create_classroom_routines_and_assignments.php` adds tenant-scoped class routines and homework assignments. Migration `2026_12_05_000025_create_notice_board_tables.php` adds tenant-scoped notices and read delivery records. Migration `2026_12_05_000026_create_finance_ledger.php` adds tenant-owned chart-of-account rows and immutable, balanced ledger transactions/postings. Migration `2026_12_05_000027_create_library_tables.php` adds tenant-scoped categories, book stock and individual copies, student cards, immutable issue history, one-time return snapshots, and integer-minor-unit overdue fines. These are initial physical schemas, not coverage of every academic, payroll, attendance, or employee requirement.
+
+Migration `2026_12_08_000029_create_student_certificate_tables.php` adds institution-owned certificate templates and issued student certificate snapshots. Both entities use ULID public IDs; issued certificates are bound to a same-tenant student and template through composite foreign keys, with tenant-unique case-insensitive certificate numbers. PostgreSQL checks constrain types/statuses and enforce snapshot immutability and non-deletion; revocation is a reasoned, audited status transition.
 
 ## 3. Entity responsibilities
 
@@ -134,12 +166,23 @@ The implemented physical schema covers users, institutions, memberships, roles, 
 | FeePayment / PaymentAllocation / StudentCredit | Manual payment attempt, allocation history, surplus credit, and reversals |
 | FeeReceipt | Institution-scoped immutable receipt snapshot for a verified payment; cancellation is recorded rather than deletion |
 | FeeRefund / fee_invoice_adjustments | Independently decided refund or audited invoice discount, waiver, late-fee waiver, or deadline extension |
+| FinanceAccount | Tenant-owned BDT bank/cash accounts plus income, expense, and opening-equity counterpart accounts; active state is constrained to 0/1 |
+| FinanceLedgerTransaction / FinanceLedgerPosting | Immutable posted income, expense, opening balance, transfer, or reversal represented by exactly two equal debit/credit lines; transfers and reversals are atomic and audited |
 | fee_scholarship_allocations | Connects an approved student scholarship to invoices and preserves the applied amount |
 | AuditEvent | Actor, tenant, action, target, time, reason, and relevant change metadata |
 | Notice / NoticeDelivery | Notice content/audience and per-recipient delivery state |
+| LibraryCategory / LibraryBook / LibraryBookCopy | Tenant catalog classification, stock counts, and individually tracked physical copies |
+| LibraryCard | Student borrowing entitlement, card number, expiry, and active/suspended/expired state |
+| LibraryIssue / LibraryFine | Immutable issue and due-date history, one-time return timestamp, rate snapshot, and one integer-minor-unit fine per overdue return |
+| TransportVehicle / TransportDriver | Tenant-owned vehicle capacity and active state, plus driver identity, unique license number, expiry, and active state |
+| TransportRoute / TransportRouteStop | Route's tenant-bound vehicle/driver and unique route-local stop names with unique positive order |
+| TransportStudentAssignment | Admitted student, route, and route-specific stop with dates/status; one active route per student and route capacity enforcement |
+| TransportFeeConfiguration / TransportFeeAssignment | Positive BDT minor-unit fee schedule and one-time per-student assignment; deliberately not an invoice or payment |
+| StudentCertificateTemplate | Institution-owned transfer, character, testimonial, or custom template with active/inactive lifecycle and plain-text placeholders |
+| StudentCertificate | Issued student certificate with unique tenant certificate number, immutable resolved institution/student/template snapshot, and one-way audited revocation metadata |
 | SubscriptionPlan / Subscription | Platform plan and tenant entitlement period; expiry does not delete tenant data |
 
-Library, transport, hostel, inventory, certificate, payroll, support ticket, and notification-provider details need their own reviewed submodels during module design.
+Library, transport, hostel, and inventory now have initial tenant-scoped implementation slices; broader workflows and any fee-to-invoice coupling require separate review. Subscription plans, institution entitlements, and support tickets now provide an initial SaaS operations slice. Certificate, payroll, and notification-provider details need their own reviewed submodels during module design. No live billing, tracking, or external transport-provider model is included.
 
 ## 4. Implemented integrity constraints and remaining design
 
@@ -150,6 +193,11 @@ Library, transport, hostel, inventory, certificate, payroll, support ticket, and
 - Scholarship records require exactly one positive BDT amount or percentage and an institution-owned session. Approved scholarships are applied automatically under the configured caps to eligible invoices.
 - Manual payment retries are idempotent by institution and key; verification is independent of payment submission, and receipt creation is unique per successful payment. External gateway callbacks are not implemented.
 - Payment allocations preserve history. Refund approval reverses allocations and restores/reduces student credit as applicable; invoice adjustments record an authorized actor and reason.
+- Finance ledger accounts, transactions, and postings carry institution ownership and composite tenant foreign keys. A posted transaction has exactly two debit/credit postings totaling the positive amount; type-specific account checks enforce bank/cash-to-income, expense-to-bank/cash, opening-equity, and bank/cash transfer sides. Database triggers prevent updates/deletes of posted transactions or their postings. Corrections are separately audited opposite-side reversal transactions linked to the original; transfers post both bank/cash legs in one database transaction.
+- Library categories, books, copies, cards, issues, and fines use ULID public IDs and institution-aware composite foreign keys. Additional composite references ensure an issue's student is the card holder and its copy belongs to its book. Stock counts must balance, one partial unique index prevents concurrent active loans for a copy, and a one-fine-per-issue constraint plus immutable return trigger prevents repeated fine assessment. Fine amounts and per-day rates are integer minor units. The API audits catalog/card/issue/return/fine events; fine payment, reversal, and waiver workflows are not implemented.
+- Transport vehicles, drivers, routes, stops, student assignments, and fee records use ULID identifiers and composite tenant foreign keys. Routes reference same-tenant vehicles and drivers; student assignments reference same-tenant students and a stop belonging to their route. Positive vehicle capacity, unique route names, unique positive stop order, and case-insensitive route-local stop-name uniqueness are constrained. The service requires active routes, vehicles, and licensed drivers, enforces capacity during assignment, and rejects duplicate active student route or duplicate fee assignment. Fee assignments are audited configuration records only; they do not produce invoices, payments, receipts, or ledger postings. No GPS/live tracking or external provider is included.
+- Certificate templates and issued student certificates use ULIDs, tenant-scoped queries, and composite student/template tenant foreign keys. PostgreSQL constrains supported certificate types and lifecycle values, enforces a case-insensitive certificate-number uniqueness per institution, blocks issued snapshot edits/deletion, and prevents changing a recorded revocation. Templates can be edited/deactivated without changing past certificates; issuance stores institution, student, template, resolved text, issue date, and number snapshots. Create/update/issue/revoke/print actions are audited. No signature credentials or fake authority details are represented.
+- Account balances and cash books are derived from posted lines in integer minor units. Daily/monthly reports reverse the original income/expense amount when an audited reversal is posted. CSV export is tenant-filtered and neutralizes spreadsheet-formula prefixes. No live banking or payment-provider integration is present.
 - Deleting or deactivating an account must not erase required academic, audit, or financial history.
 - Date/time storage, institution time zone, currency precision, and Bengali/English display formatting must be specified.
 
@@ -163,3 +211,13 @@ Library, transport, hostel, inventory, certificate, payroll, support ticket, and
 6. Define result grading variants and who may enter, approve, correct, and publish marks.
 7. Define remaining import/export formats (including XLSX/PDF), data ownership, and migration requirements. The initial student API currently supports CSV only.
 8. Review privacy, backup, access, and retention requirements before real personal data is loaded.
+
+## Section 15 — Inventory
+
+Inventory suppliers and categories are institution-owned. Items represent assets, furniture, stationery, or other stock and reference a same-institution category and optional preferred supplier. Public-facing identifiers are ULIDs. Composite foreign keys include `institution_id` so database constraints reject cross-tenant references even if application validation is bypassed.
+
+Items store integer `quantity_on_hand`, non-negative reorder levels, and integer minor-unit costs. The stock balance is changed only in the same transaction that appends a purchase, issue, adjustment, or reversal movement. Database constraints reject negative stock/costs, zero movements, and invalid movement shapes; locked item rows serialize changes and the service rejects any change that would make stock negative. Purchase lines require positive integer quantities and non-negative integer minor-unit costs.
+
+Purchase records are explicit user-entered records, optionally linked to a registered supplier; no supplier or purchase fixtures are fabricated. Receiving a purchase creates immutable stock-in movements. Issues, count adjustments, and reversals append movements; a movement can be reversed at most once and a reversal itself cannot be reversed. PostgreSQL triggers reject movement updates/deletes. Purchase/stock records are operational only and do not silently post to the financial ledger; a future ledger integration requires an explicit separately authorized workflow.
+
+`inventory.read` and `inventory.manage` permissions guard tenant APIs. Institution administrators and the dedicated inventory manager role can manage; accountants have read-only access. Every write is audited. External supplier onboarding, procurement approval, financial ledger posting, depreciation, and asset assignment are not implemented.

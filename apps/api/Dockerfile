@@ -1,8 +1,9 @@
 FROM php:8.3-cli-alpine
 
-RUN apk add --no-cache postgresql-libs oniguruma \
-    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS libxml2-dev oniguruma-dev postgresql-dev \
-    && docker-php-ext-install dom mbstring pdo_pgsql simplexml xml xmlwriter \
+RUN apk add --no-cache postgresql-libs oniguruma freetype libjpeg-turbo libpng libzip \
+    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS libxml2-dev oniguruma-dev postgresql-dev freetype-dev libjpeg-turbo-dev libpng-dev libzip-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install dom gd mbstring pdo_pgsql simplexml xml xmlwriter zip \
     && pecl install redis \
     && docker-php-ext-enable redis \
     && apk del .build-deps
