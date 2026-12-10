@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -362,6 +363,18 @@ final class FinanceController
         ]);
 
         return response()->json($finance->invoices($this->institution($request), $filters));
+    }
+
+    public function myFees(Request $request, FinanceService $finance): JsonResponse
+    {
+        $membership = $request->attributes->get('currentMembership');
+        if ($membership === null || ! $membership->roles()->whereIn('slug', ['student', 'parent'])->exists()) {
+            throw new AccessDeniedHttpException('This action is unauthorized.');
+        }
+
+        return response()->json([
+            'data' => $finance->personalFees($this->institution($request), $request->user()),
+        ]);
     }
 
     public function showInvoice(string $invoice, Request $request, FinanceService $finance): JsonResponse

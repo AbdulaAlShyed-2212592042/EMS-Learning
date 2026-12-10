@@ -490,6 +490,7 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:finance.write');
             Route::post('/finance/invoices/generate-monthly', [FinanceController::class, 'generateMonthly'])
                 ->middleware('permission:finance.write');
+            Route::get('/finance/me', [FinanceController::class, 'myFees']);
             Route::get('/finance/invoices', [FinanceController::class, 'invoices'])
                 ->middleware('permission:finance.ledger.read');
             Route::get('/finance/invoices/{invoice}', [FinanceController::class, 'showInvoice'])

@@ -45,6 +45,97 @@ final class FinanceService
             ->toArray();
     }
 
+    public function personalFees(Institution $institution, User $actor): array
+    {
+        $guardianStudentIds = DB::table('student_guardians')
+            ->join('guardians', 'guardians.id', '=', 'student_guardians.guardian_id')
+            ->where('student_guardians.institution_id', $institution->id)
+            ->whereRaw('LOWER(guardians.email) = LOWER(?)', [$actor->email])
+            ->pluck('student_guardians.student_id');
+        $studentIds = Student::query()
+            ->where('institution_id', $institution->id)
+            ->where(function ($query) use ($actor, $guardianStudentIds): void {
+                $query->whereRaw('LOWER(email) = LOWER(?)', [$actor->email])
+                    ->orWhereIn('id', $guardianStudentIds);
+            })
+            ->pluck('id');
+
+        if ($studentIds->isEmpty()) {
+            return [];
+        }
+
+        $invoices = DB::table('fee_invoices as i')
+            ->join('students as s', function ($join): void {
+                $join->on('s.id', '=', 'i.student_id')
+                    ->on('s.institution_id', '=', 'i.institution_id');
+            })
+            ->where('i.institution_id', $institution->id)
+            ->whereIn('i.student_id', $studentIds)
+            ->orderByDesc('i.issued_at')
+            ->limit(100)
+            ->get([
+                'i.invoice_number',
+                'i.category_name',
+                'i.billing_period',
+                'i.currency',
+                'i.total_minor',
+                'i.settled_minor',
+                'i.due_date',
+                'i.status',
+                'i.issued_at',
+                's.full_name as student_name',
+            ])
+            ->map(static fn (object $invoice): array => [
+                'type' => 'invoice',
+                'title' => $invoice->invoice_number,
+                'subtitle' => $invoice->category_name.' · '.$invoice->billing_period.' · '.$invoice->student_name,
+                'currency' => $invoice->currency,
+                'amount_minor' => (int) $invoice->total_minor,
+                'balance_minor' => $invoice->status === 'void'
+                    ? 0
+                    : max(0, (int) $invoice->total_minor - (int) $invoice->settled_minor),
+                'date' => $invoice->issued_at,
+                'due_date' => $invoice->due_date,
+                'status' => $invoice->status,
+            ]);
+        $receipts = DB::table('fee_receipts as r')
+            ->join('fee_payments as p', function ($join): void {
+                $join->on('p.id', '=', 'r.fee_payment_id')
+                    ->on('p.institution_id', '=', 'r.institution_id');
+            })
+            ->join('students as s', function ($join): void {
+                $join->on('s.id', '=', 'p.student_id')
+                    ->on('s.institution_id', '=', 'p.institution_id');
+            })
+            ->where('r.institution_id', $institution->id)
+            ->whereIn('p.student_id', $studentIds)
+            ->orderByDesc('r.issued_at')
+            ->limit(100)
+            ->get([
+                'r.receipt_number',
+                'r.amount_minor',
+                'r.currency',
+                'r.status',
+                'r.issued_at',
+                's.full_name as student_name',
+            ])
+            ->map(static fn (object $receipt): array => [
+                'type' => 'receipt',
+                'title' => $receipt->receipt_number,
+                'subtitle' => $receipt->currency.' · '.$receipt->student_name,
+                'amount_minor' => (int) $receipt->amount_minor,
+                'balance_minor' => 0,
+                'date' => $receipt->issued_at,
+                'status' => $receipt->status,
+            ]);
+
+        return $invoices
+            ->concat($receipts)
+            ->sortByDesc('date')
+            ->values()
+            ->all();
+    }
+
     public function classes(Institution $institution): array
     {
         return DB::table('academic_classes')

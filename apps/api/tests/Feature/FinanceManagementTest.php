@@ -337,6 +337,92 @@ final class FinanceManagementTest extends TestCase
         $invoice = \Illuminate\Support\Facades\DB::table('fee_invoices')
             ->where('institution_id', $this->institution->id)
             ->first();
+        $student = Student::query()
+            ->where('institution_id', $this->institution->id)
+            ->where('public_id', $this->studentPublicId)
+            ->firstOrFail();
+        $guardianId = \Illuminate\Support\Facades\DB::table('guardians')->insertGetId([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $this->institution->id,
+            'full_name' => 'Finance Parent',
+            'email' => $parent->email,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        \Illuminate\Support\Facades\DB::table('student_guardians')->insert([
+            'institution_id' => $this->institution->id,
+            'student_id' => $student->id,
+            'guardian_id' => $guardianId,
+            'relationship' => 'parent',
+            'is_primary' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        Auth::forgetGuards();
+        $this->userRequest($parentToken)
+            ->getJson('/api/v1/finance/me')
+            ->assertOk()
+            ->assertJsonFragment([
+                'type' => 'invoice',
+                'title' => $invoice->invoice_number,
+                'balance_minor' => (int) $invoice->total_minor,
+            ]);
+
+        $payment = $this->tenantRequest()
+            ->postJson('/api/v1/finance/payments', [
+                'student_public_id' => $this->studentPublicId,
+                'amount_minor' => (int) $invoice->total_minor,
+                'method' => 'cash',
+                'payment_date' => now()->toDateString(),
+                'idempotency_key' => (string) Str::uuid(),
+                'invoice_public_ids' => [$invoice->public_id],
+            ])
+            ->assertCreated()
+            ->json('data');
+        $accountantToken = $this->createAccountant();
+        Auth::forgetGuards();
+        $this->userRequest($accountantToken)
+            ->postJson("/api/v1/finance/payments/{$payment['public_id']}/verify", [])
+            ->assertOk();
+        $receipt = \Illuminate\Support\Facades\DB::table('fee_receipts')
+            ->where('fee_payment_id', $payment['id'])
+            ->first();
+        Auth::forgetGuards();
+        $this->userRequest($parentToken)
+            ->getJson('/api/v1/finance/me')
+            ->assertOk()
+            ->assertJsonFragment([
+                'type' => 'receipt',
+                'title' => $receipt->receipt_number,
+                'amount_minor' => (int) $receipt->amount_minor,
+            ]);
+        $studentEmail = 'finance-student-'.Str::random(8).'@example.test';
+        $student->forceFill(['email' => $studentEmail])->save();
+        $studentUser = User::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'name' => 'Finance Student',
+            'email' => $studentEmail,
+            'password' => Hash::make(self::PASSWORD),
+            'status' => 'active',
+        ]);
+        $studentMembership = Membership::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $this->institution->id,
+            'user_id' => $studentUser->id,
+            'status' => 'active',
+        ]);
+        $studentRole = Role::query()
+            ->where('institution_id', $this->institution->id)
+            ->where('slug', 'student')
+            ->firstOrFail();
+        $studentMembership->roles()->attach($studentRole, ['institution_id' => $this->institution->id]);
+        Auth::forgetGuards();
+        $this->userRequest($studentUser->createToken('student-finance')->plainTextToken)
+            ->getJson('/api/v1/finance/me')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['type' => 'invoice', 'title' => $invoice->invoice_number])
+            ->assertJsonFragment(['type' => 'receipt', 'title' => $receipt->receipt_number]);
 
         $this->userRequest($foreignToken, $foreignInstitution->public_id)
             ->getJson("/api/v1/finance/invoices/{$invoice->public_id}")
@@ -350,7 +436,7 @@ final class FinanceManagementTest extends TestCase
                 'idempotency_key' => (string) Str::uuid(),
             ])
             ->assertNotFound();
-        $this->assertDatabaseCount('fee_payments', 0);
+        $this->assertDatabaseCount('fee_payments', 1);
     }
 
     public function test_existing_active_user_can_be_assigned_as_a_tenant_scoped_finance_approver(): void

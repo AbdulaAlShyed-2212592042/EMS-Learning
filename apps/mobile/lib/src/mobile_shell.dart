@@ -42,6 +42,7 @@ class _MobileShellState extends State<MobileShell> {
   List<dynamic> _routines = const [];
   List<dynamic> _results = const [];
   List<dynamic> _attendance = const [];
+  List<dynamic> _fees = const [];
 
   @override
   void initState() {
@@ -87,6 +88,11 @@ class _MobileShellState extends State<MobileShell> {
       'Roll': 'রোল',
       'Results': 'ফলাফল',
       'No published results available.': 'কোনো প্রকাশিত ফলাফল নেই।',
+      'Fees & receipts': 'ফি ও রসিদ',
+      'Outstanding balance': 'বকেয়া',
+      'No fee records available.': 'ফি সংক্রান্ত কোনো তথ্য নেই।',
+      'Invoice': 'চালান',
+      'Receipt': 'রসিদ',
       'Pass': 'উত্তীর্ণ',
       'Fail': 'অনুত্তীর্ণ',
       'Total': 'মোট',
@@ -193,6 +199,7 @@ class _MobileShellState extends State<MobileShell> {
       _routines = const [];
       _results = const [];
       _attendance = const [];
+      _fees = const [];
     });
   }
 
@@ -227,6 +234,7 @@ class _MobileShellState extends State<MobileShell> {
       }
       List<dynamic> results = const [];
       List<dynamic> attendance = const [];
+      List<dynamic> fees = const [];
       if (membership.roles.contains('student') ||
           membership.roles.contains('parent')) {
         results = await widget.apiClient.getList(
@@ -239,6 +247,11 @@ class _MobileShellState extends State<MobileShell> {
           institutionId: membership.institutionId,
           path: 'attendance/me',
         );
+        fees = await widget.apiClient.getList(
+          token: token,
+          institutionId: membership.institutionId,
+          path: 'finance/me',
+        );
       }
       if (!mounted) return;
       setState(() {
@@ -246,6 +259,7 @@ class _MobileShellState extends State<MobileShell> {
         _routines = routines;
         _results = results;
         _attendance = attendance;
+        _fees = fees;
       });
     } on EmsApiException catch (error) {
       if (!mounted) return;
@@ -261,6 +275,20 @@ class _MobileShellState extends State<MobileShell> {
     if (roles.contains('student')) return _text('Student');
     if (roles.contains('parent')) return _text('Parent');
     return _text('Role-aware mobile view');
+  }
+
+  String _formatAmount(dynamic minorUnits) {
+    final amount = int.tryParse(minorUnits?.toString() ?? '') ?? 0;
+    return '${amount < 0 ? '-' : ''}${(amount.abs() / 100).toStringAsFixed(2)}';
+  }
+
+  String _feeCurrency() {
+    for (final record in _fees) {
+      if (record is Map && record['currency'] != null) {
+        return record['currency'].toString();
+      }
+    }
+    return 'BDT';
   }
 
   @override
@@ -518,6 +546,48 @@ class _MobileShellState extends State<MobileShell> {
                             '${_text(record['status']?.toString() ?? '')} · '
                             '${record['class'] ?? ''}${record['section'] == null ? '' : ' / ${record['section']}'}'
                             ' · ${_text('Roll')}: ${record['roll_number'] ?? ''}',
+                          ),
+                        ),
+                ],
+              ),
+            ),
+          ),
+        if (_membership?.roles.contains('student') == true ||
+            _membership?.roles.contains('parent') == true)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _text('Fees & receipts'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    '${_text('Outstanding balance')}: ${_feeCurrency()} ${_formatAmount(_fees.fold<int>(0, (total, item) {
+                      if (item is! Map || item['type'] != 'invoice') return total;
+                      return total + (int.tryParse(item['balance_minor']?.toString() ?? '') ?? 0);
+                    }))}',
+                  ),
+                  if (_fees.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(_text('No fee records available.')),
+                    )
+                  else
+                    for (final record in _fees)
+                      if (record is Map)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            '${_text(record['type'] == 'receipt' ? 'Receipt' : 'Invoice')}: ${record['title'] ?? ''}',
+                          ),
+                          subtitle: Text(
+                            '${record['subtitle'] ?? ''} · ${record['date'] ?? ''} · ${record['status'] ?? ''}',
+                          ),
+                          trailing: Text(
+                            '${record['currency'] ?? 'BDT'} ${_formatAmount(record['amount_minor'])}',
                           ),
                         ),
                 ],
