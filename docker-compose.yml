@@ -133,6 +133,8 @@ services:
       - ./apps/mobile:/workspace/apps/mobile
       - mobile_build:/workspace/apps/mobile/build
       - mobile_dart_tool:/workspace/apps/mobile/.dart_tool
+      - mobile_gradle_cache:/root/.gradle
+      - mobile_pub_cache:/root/.pub-cache
     command: ["sh", "-lc", "flutter pub get && flutter test"]
 
   backup:
@@ -158,3 +160,5 @@ volumes:
   web_next:
   mobile_build:
   mobile_dart_tool:
+  mobile_gradle_cache:
+  mobile_pub_cache:
