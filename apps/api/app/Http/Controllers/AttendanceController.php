@@ -78,6 +78,13 @@ final class AttendanceController
         );
     }
 
+    public function personal(Request $request, AttendanceService $attendance): JsonResponse
+    {
+        return response()->json([
+            'data' => $attendance->personalAttendance($this->institution($request), $request->user())['data'],
+        ]);
+    }
+
     public function exportPdf(
         AttendanceReportRequest $request,
         AttendanceService $attendance,

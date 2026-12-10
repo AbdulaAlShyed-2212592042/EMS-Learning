@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\Institution;
 use App\Models\Membership;
 use App\Models\Role;
+use App\Models\Student;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -190,6 +192,96 @@ final class AttendanceManagementTest extends TestCase
 
         $this->assertDatabaseHas('audit_events', ['action' => 'attendance.employee_marked']);
         $this->assertDatabaseHas('audit_events', ['action' => 'attendance.employee_batch_saved']);
+    }
+
+    public function test_student_can_read_only_own_attendance_history(): void
+    {
+        $student = Student::query()->where('public_id', $this->studentId)->firstOrFail();
+        $student->forceFill(['email' => 'attendance-student@example.test'])->save();
+        $date = now()->toDateString();
+        $this->tenantRequest()
+            ->putJson('/api/v1/attendance/students', [
+                ...$this->academic,
+                'attendance_date' => $date,
+                'records' => [[
+                    'student_public_id' => $this->studentId,
+                    'status' => 'absent',
+                ]],
+            ])
+            ->assertOk();
+
+        $studentUser = User::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'name' => 'Attendance Student',
+            'email' => 'attendance-student@example.test',
+            'password' => Hash::make(self::PASSWORD),
+            'status' => 'active',
+        ]);
+        $membership = Membership::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $this->institution->id,
+            'user_id' => $studentUser->id,
+            'status' => 'active',
+        ]);
+        $studentRole = Role::query()
+            ->where('institution_id', $this->institution->id)
+            ->where('slug', 'student')
+            ->firstOrFail();
+        $membership->roles()->attach($studentRole->id, ['institution_id' => $this->institution->id]);
+
+        Auth::forgetGuards();
+        $this->withToken($studentUser->createToken('attendance-student')->plainTextToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->getJson('/api/v1/attendance/me')
+            ->assertOk()
+            ->assertJsonPath('data.0.student.id', $this->studentId)
+            ->assertJsonPath('data.0.status', 'absent')
+            ->assertJsonPath('data.0.class', 'Class 5');
+
+        $guardianEmail = 'attendance-parent@example.test';
+        $guardianId = DB::table('guardians')->insertGetId([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $this->institution->id,
+            'full_name' => 'Attendance Parent',
+            'email' => $guardianEmail,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('student_guardians')->insert([
+            'institution_id' => $this->institution->id,
+            'student_id' => $student->id,
+            'guardian_id' => $guardianId,
+            'relationship' => 'parent',
+            'is_primary' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $parentUser = User::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'name' => 'Attendance Parent',
+            'email' => $guardianEmail,
+            'password' => Hash::make(self::PASSWORD),
+            'status' => 'active',
+        ]);
+        $parentMembership = Membership::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $this->institution->id,
+            'user_id' => $parentUser->id,
+            'status' => 'active',
+        ]);
+        $parentRole = Role::query()
+            ->where('institution_id', $this->institution->id)
+            ->where('slug', 'parent')
+            ->firstOrFail();
+        $parentMembership->roles()->attach($parentRole->id, ['institution_id' => $this->institution->id]);
+
+        Auth::forgetGuards();
+        $this->withToken($parentUser->createToken('attendance-parent')->plainTextToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->getJson('/api/v1/attendance/me')
+            ->assertOk()
+            ->assertJsonPath('data.0.student.id', $this->studentId)
+            ->assertJsonPath('data.0.status', 'absent');
     }
 
     public function test_attendance_permissions_and_tenant_resolution_are_enforced(): void

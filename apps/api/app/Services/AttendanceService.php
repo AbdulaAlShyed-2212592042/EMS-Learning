@@ -427,6 +427,52 @@ final class AttendanceService
         ];
     }
 
+    public function personalAttendance(Institution $institution, User $actor): array
+    {
+        $guardianStudentIds = DB::table('student_guardians')
+            ->join('guardians', 'guardians.id', '=', 'student_guardians.guardian_id')
+            ->where('student_guardians.institution_id', $institution->id)
+            ->whereRaw('LOWER(guardians.email) = LOWER(?)', [$actor->email])
+            ->pluck('student_guardians.student_id');
+        $studentIds = Student::query()
+            ->where('institution_id', $institution->id)
+            ->where(function ($query) use ($actor, $guardianStudentIds): void {
+                $query->whereRaw('LOWER(email) = LOWER(?)', [$actor->email])
+                    ->orWhereIn('id', $guardianStudentIds);
+            })
+            ->pluck('id');
+
+        if ($studentIds->isEmpty()) {
+            return ['data' => []];
+        }
+
+        $records = StudentAttendanceRecord::query()
+            ->where('institution_id', $institution->id)
+            ->whereIn('student_id', $studentIds)
+            ->whereDate('attendance_date', '>=', today()->subDays(90))
+            ->with(['student:id,public_id,student_number,full_name', 'enrollment.academicClass:id,name', 'enrollment.section:id,name'])
+            ->orderByDesc('attendance_date')
+            ->orderBy('student_id')
+            ->limit(200)
+            ->get()
+            ->map(static fn (StudentAttendanceRecord $record): array => [
+                'date' => $record->attendance_date->toDateString(),
+                'student' => [
+                    'id' => $record->student->public_id,
+                    'student_number' => $record->student->student_number,
+                    'name' => $record->student->full_name,
+                ],
+                'class' => $record->enrollment->academicClass->name,
+                'section' => $record->enrollment->section?->name,
+                'roll_number' => $record->enrollment->roll_number,
+                'status' => $record->status,
+            ])
+            ->values()
+            ->all();
+
+        return ['data' => $records];
+    }
+
     private function academicContext(Institution $institution, array $filters): array
     {
         $session = AcademicSession::query()

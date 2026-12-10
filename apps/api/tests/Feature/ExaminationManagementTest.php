@@ -17,6 +17,8 @@ use App\Models\StudentEnrollment;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -254,6 +256,94 @@ final class ExaminationManagementTest extends TestCase
             ->withHeader('X-Institution-ID', $this->institution->public_id)
             ->getJson("/api/v1/students/{$this->student->public_id}/results")
             ->assertNotFound();
+    }
+
+    public function test_results_me_returns_only_published_results_for_linked_student(): void
+    {
+        $examId = $this->createExam();
+        $subjectId = $this->configureSubject($examId);
+        $enrollment = $this->student->enrollments()->where('academic_session_id', $this->session->id)->firstOrFail();
+        $adminToken = $this->admin->createToken('exam-test')->plainTextToken;
+        $this->withToken($adminToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->putJson("/api/v1/examinations/{$examId}/subjects/{$subjectId}/marks", [
+                'items' => [[
+                    'student_enrollment_public_id' => $enrollment->public_id,
+                    'result_status' => 'present',
+                    'marks_obtained' => 80,
+                ]],
+            ])
+            ->assertOk();
+        $this->withToken($adminToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->postJson("/api/v1/examinations/{$examId}/subjects/{$subjectId}/marks/submit")
+            ->assertOk();
+        $this->withToken($this->reviewer->createToken('reviewer')->plainTextToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->postJson("/api/v1/examinations/{$examId}/subjects/{$subjectId}/marks/decide", ['decision' => 'approve'])
+            ->assertOk();
+        $this->withToken($adminToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->postJson("/api/v1/examinations/{$examId}/calculate")
+            ->assertOk();
+        $this->withToken($adminToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->postJson("/api/v1/examinations/{$examId}/publish")
+            ->assertOk();
+
+        $studentUser = $this->createLinkedUserForStudent();
+        Auth::forgetGuards();
+        $this->withToken($studentUser->createToken('student-results')->plainTextToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->getJson('/api/v1/results/me')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.examination.name', 'Test Examination');
+
+        $guardianEmail = 'exam-parent@example.test';
+        $guardianId = DB::table('guardians')->insertGetId([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $this->institution->id,
+            'full_name' => 'Exam Parent',
+            'email' => $guardianEmail,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('student_guardians')->insert([
+            'institution_id' => $this->institution->id,
+            'student_id' => $this->student->id,
+            'guardian_id' => $guardianId,
+            'relationship' => 'parent',
+            'is_primary' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $parentUser = User::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'name' => 'Exam Parent',
+            'email' => $guardianEmail,
+            'password' => Hash::make('StrongPass1234'),
+            'status' => 'active',
+        ]);
+        $parentMembership = Membership::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $this->institution->id,
+            'user_id' => $parentUser->id,
+            'status' => 'active',
+        ]);
+        $parentRole = Role::query()
+            ->where('institution_id', $this->institution->id)
+            ->where('slug', 'parent')
+            ->firstOrFail();
+        $parentMembership->roles()->attach($parentRole->id, ['institution_id' => $this->institution->id]);
+
+        Auth::forgetGuards();
+        $this->withToken($parentUser->createToken('parent-results')->plainTextToken)
+            ->withHeader('X-Institution-ID', $this->institution->public_id)
+            ->getJson('/api/v1/results/me')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.examination.name', 'Test Examination');
     }
 
     private function createFixture(): void

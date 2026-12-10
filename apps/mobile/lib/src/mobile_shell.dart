@@ -40,6 +40,8 @@ class _MobileShellState extends State<MobileShell> {
   String? _error;
   List<dynamic> _notices = const [];
   List<dynamic> _routines = const [];
+  List<dynamic> _results = const [];
+  List<dynamic> _attendance = const [];
 
   @override
   void initState() {
@@ -62,7 +64,8 @@ class _MobileShellState extends State<MobileShell> {
       'API ready': 'API প্রস্তুত',
       'API unavailable': 'API অনুপলব্ধ',
       'Checking API readiness...': 'API প্রস্তুতি পরীক্ষা করা হচ্ছে...',
-      'API readiness could not be determined.': 'API প্রস্তুতি নির্ধারণ করা যায়নি।',
+      'API readiness could not be determined.':
+          'API প্রস্তুতি নির্ধারণ করা যায়নি।',
       'Sign in': 'সাইন ইন',
       'Email address': 'ইমেইল ঠিকানা',
       'Password': 'পাসওয়ার্ড',
@@ -73,6 +76,22 @@ class _MobileShellState extends State<MobileShell> {
       'Parent': 'অভিভাবক',
       'Notices': 'নোটিশ',
       'Routines': 'রুটিন',
+      'Attendance': 'উপস্থিতি',
+      'No attendance records available.': 'কোনো উপস্থিতির তথ্য নেই।',
+      'Present': 'উপস্থিত',
+      'Absent': 'অনুপস্থিত',
+      'Late': 'বিলম্বিত',
+      'present': 'উপস্থিত',
+      'absent': 'অনুপস্থিত',
+      'late': 'বিলম্বিত',
+      'Roll': 'রোল',
+      'Results': 'ফলাফল',
+      'No published results available.': 'কোনো প্রকাশিত ফলাফল নেই।',
+      'Pass': 'উত্তীর্ণ',
+      'Fail': 'অনুত্তীর্ণ',
+      'Total': 'মোট',
+      'Grade': 'গ্রেড',
+      'GPA': 'জিপিএ',
       'Institution': 'প্রতিষ্ঠান',
       'Loading...': 'লোড হচ্ছে...',
       'No notices available.': 'কোনো নোটিশ নেই।',
@@ -95,13 +114,13 @@ class _MobileShellState extends State<MobileShell> {
       final matching = user.memberships
           .where((item) => item.institutionId == institutionId)
           .toList();
-      final membership =
-          matching.isNotEmpty ? matching.first : null;
+      final membership = matching.isNotEmpty ? matching.first : null;
       if (!mounted) return;
       setState(() {
         _token = token;
         _user = user;
-        _membership = membership ??
+        _membership =
+            membership ??
             (user.memberships.isNotEmpty ? user.memberships.first : null);
       });
       if (_membership != null) {
@@ -124,12 +143,13 @@ class _MobileShellState extends State<MobileShell> {
       );
       final user = await widget.apiClient.me(token: token);
       final matching = user.memberships
-          .where((item) =>
-              item.institutionName.isNotEmpty &&
-              item.institutionId.isNotEmpty)
+          .where(
+            (item) =>
+                item.institutionName.isNotEmpty &&
+                item.institutionId.isNotEmpty,
+          )
           .toList();
-      final membership =
-          matching.isNotEmpty ? matching.first : null;
+      final membership = matching.isNotEmpty ? matching.first : null;
       if (membership == null) {
         throw const EmsApiException(
           'No active institution membership is available.',
@@ -171,6 +191,8 @@ class _MobileShellState extends State<MobileShell> {
       _membership = null;
       _notices = const [];
       _routines = const [];
+      _results = const [];
+      _attendance = const [];
     });
   }
 
@@ -203,10 +225,27 @@ class _MobileShellState extends State<MobileShell> {
           path: 'classroom/routines',
         );
       }
+      List<dynamic> results = const [];
+      List<dynamic> attendance = const [];
+      if (membership.roles.contains('student') ||
+          membership.roles.contains('parent')) {
+        results = await widget.apiClient.getList(
+          token: token,
+          institutionId: membership.institutionId,
+          path: 'results/me',
+        );
+        attendance = await widget.apiClient.getList(
+          token: token,
+          institutionId: membership.institutionId,
+          path: 'attendance/me',
+        );
+      }
       if (!mounted) return;
       setState(() {
         _notices = notices;
         _routines = routines;
+        _results = results;
+        _attendance = attendance;
       });
     } on EmsApiException catch (error) {
       if (!mounted) return;
@@ -280,7 +319,9 @@ class _MobileShellState extends State<MobileShell> {
                             leading: const Icon(Icons.cloud_off),
                             title: Text(
                               result?.error ??
-                                  _text('API readiness could not be determined.'),
+                                  _text(
+                                    'API readiness could not be determined.',
+                                  ),
                             ),
                           ),
                         );
@@ -314,7 +355,9 @@ class _MobileShellState extends State<MobileShell> {
                   if (widget.localeError != null)
                     Text(
                       widget.localeError!,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   if (_user == null) _buildLogin(context),
                   if (_user != null) _buildDashboard(context),
@@ -342,17 +385,13 @@ class _MobileShellState extends State<MobileShell> {
             TextField(
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                labelText: _text('Email address'),
-              ),
+              decoration: InputDecoration(labelText: _text('Email address')),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _passwordController,
               obscureText: true,
-              decoration: InputDecoration(
-                labelText: _text('Password'),
-              ),
+              decoration: InputDecoration(labelText: _text('Password')),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -395,6 +434,96 @@ class _MobileShellState extends State<MobileShell> {
               ),
             ),
           ),
+        if (_membership?.roles.contains('student') == true ||
+            _membership?.roles.contains('parent') == true)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _text('Results'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  if (_results.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(_text('No published results available.')),
+                    )
+                  else
+                    for (final result in _results)
+                      if (result is Map)
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(
+                            result['examination'] is Map
+                                ? (result['examination']['name']?.toString() ??
+                                      'Examination')
+                                : 'Examination',
+                          ),
+                          subtitle: Text(
+                            '${_text('Total')}: ${result['total_obtained'] ?? 0}/${result['total_full_marks'] ?? 0} · '
+                            '${_text('Grade')}: ${result['overall_grade'] ?? '-'} · '
+                            '${_text('GPA')}: ${result['gpa'] ?? '-'}',
+                          ),
+                          children: [
+                            for (final subject
+                                in (result['subjects'] is List
+                                    ? result['subjects'] as List
+                                    : const <dynamic>[]))
+                              if (subject is Map)
+                                ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    subject['subject']?.toString() ?? '',
+                                  ),
+                                  subtitle: Text(
+                                    '${subject['marks_obtained'] ?? '-'} / ${subject['full_marks'] ?? '-'} · '
+                                    '${subject['letter_grade'] ?? subject['result_status'] ?? ''}',
+                                  ),
+                                ),
+                          ],
+                        ),
+                ],
+              ),
+            ),
+          ),
+        if (_membership?.roles.contains('student') == true ||
+            _membership?.roles.contains('parent') == true)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _text('Attendance'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  if (_attendance.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(_text('No attendance records available.')),
+                    )
+                  else
+                    for (final record in _attendance)
+                      if (record is Map)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            '${record['date'] ?? ''} · ${record['student'] is Map ? record['student']['name'] ?? '' : ''}',
+                          ),
+                          subtitle: Text(
+                            '${_text(record['status']?.toString() ?? '')} · '
+                            '${record['class'] ?? ''}${record['section'] == null ? '' : ' / ${record['section']}'}'
+                            ' · ${_text('Roll')}: ${record['roll_number'] ?? ''}',
+                          ),
+                        ),
+                ],
+              ),
+            ),
+          ),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
@@ -420,15 +549,11 @@ class _MobileShellState extends State<MobileShell> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(
-                        (notice is Map
-                                ? notice['title']?.toString()
-                                : null) ??
+                        (notice is Map ? notice['title']?.toString() : null) ??
                             'Notice',
                       ),
                       subtitle: Text(
-                        (notice is Map
-                                ? notice['body']?.toString()
-                                : null) ??
+                        (notice is Map ? notice['body']?.toString() : null) ??
                             '',
                       ),
                     ),
@@ -464,7 +589,7 @@ class _MobileShellState extends State<MobileShell> {
                       subtitle: Text(
                         (routine is Map
                                 ? routine['starts_at']?.toString() ??
-                                    routine['day']?.toString()
+                                      routine['day']?.toString()
                                 : null) ??
                             '',
                       ),

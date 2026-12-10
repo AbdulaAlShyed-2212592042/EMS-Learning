@@ -887,6 +887,38 @@ final class ExaminationService
             ->all();
     }
 
+    public function publishedResultsForUser(Institution $institution, User $actor): array
+    {
+        $guardianStudentIds = DB::table('student_guardians')
+            ->join('guardians', 'guardians.id', '=', 'student_guardians.guardian_id')
+            ->where('student_guardians.institution_id', $institution->id)
+            ->whereRaw('LOWER(guardians.email) = LOWER(?)', [$actor->email])
+            ->pluck('student_guardians.student_id');
+
+        $studentIds = Student::query()
+            ->where('institution_id', $institution->id)
+            ->where(function ($query) use ($actor, $guardianStudentIds): void {
+                $query->whereRaw('LOWER(email) = LOWER(?)', [$actor->email])
+                    ->orWhereIn('id', $guardianStudentIds);
+            })
+            ->pluck('id');
+
+        if ($studentIds->isEmpty()) {
+            return [];
+        }
+
+        return StudentExaminationResult::query()
+            ->where('institution_id', $institution->id)
+            ->whereIn('student_id', $studentIds)
+            ->where('result_status', 'published')
+            ->with(['student', 'examination.academicYear', 'subjects.examinationSubject.subject'])
+            ->orderByDesc('published_at')
+            ->get()
+            ->map(fn (StudentExaminationResult $result): array => $this->resultSummary($result))
+            ->values()
+            ->all();
+    }
+
     public function report(Institution $institution, string $examId): array
     {
         $exam = $this->findExam($institution, $examId);

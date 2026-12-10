@@ -259,6 +259,13 @@ final class ExaminationController
         return response()->json(['data' => $service->studentPublishedResults($this->institution($request), $request->user(), $studentId, $context)]);
     }
 
+    public function myStudentResults(Request $request, ExaminationService $service): JsonResponse
+    {
+        return response()->json([
+            'data' => $service->publishedResultsForUser($this->institution($request), $request->user()),
+        ]);
+    }
+
     public function report(Request $request, string $examination, ExaminationService $service): JsonResponse
     {
         return response()->json(['data' => $service->report($this->institution($request), $examination)]);

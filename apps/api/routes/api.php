@@ -116,6 +116,8 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:attendance.manage');
             Route::put('/attendance/employees', [AttendanceController::class, 'storeEmployees'])
                 ->middleware('permission:attendance.write');
+            Route::get('/attendance/me', [AttendanceController::class, 'personal'])
+                ->middleware('permission:attendance.read');
             Route::get('/attendance/reports', [AttendanceController::class, 'reports'])
                 ->middleware('permission:attendance.manage');
             Route::get('/attendance/reports/export.pdf', [AttendanceController::class, 'exportPdf'])
@@ -442,6 +444,8 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/examinations/{examination}/report', [ExaminationController::class, 'report'])
                 ->middleware('permission:examinations.read');
             Route::get('/students/{student}/results', [ExaminationController::class, 'studentResults'])
+                ->middleware('permission:results.read');
+            Route::get('/results/me', [ExaminationController::class, 'myStudentResults'])
                 ->middleware('permission:results.read');
 
             Route::get('/finance/accounts', [FinanceController::class, 'accounts'])
