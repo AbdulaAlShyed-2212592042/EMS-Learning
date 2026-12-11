@@ -12,6 +12,9 @@ interface InstitutionSettings {
   timezone: string;
   currency: "BDT";
   receipt_footer: string | null;
+  id_card_theme: "emerald" | "blue" | "maroon";
+  id_card_footer: string | null;
+  id_card_layout: "landscape" | "portrait";
 }
 
 async function requestJson<T>(path: string, options: RequestInit = {}, institutionId = ""): Promise<T> {
@@ -88,6 +91,9 @@ export default function InstitutionSettingsWorkspace() {
           date_format: form.get("date_format"),
           timezone: form.get("timezone"),
           receipt_footer: form.get("receipt_footer") || null,
+          id_card_theme: form.get("id_card_theme"),
+          id_card_footer: form.get("id_card_footer") || null,
+          id_card_layout: form.get("id_card_layout"),
         }),
       }, institutionId);
       setSettings(response.data);
@@ -106,7 +112,7 @@ export default function InstitutionSettingsWorkspace() {
       <header className="student-header">
         <p className="eyebrow">{t("Education Management System")}</p>
         <h1>{t("Institution settings")}</h1>
-        <p>{t("Configure locale, date, timezone, currency and receipt footer.")}</p>
+        <p>{t("Configure locale, date, timezone, currency, receipt footer and student ID-card branding.")}</p>
       </header>
       {error && <p className="notice notice-error" role="alert">{translateMessage(error)}</p>}
       {notice && <p className="notice" role="status">{translateMessage(notice)}</p>}
@@ -119,6 +125,20 @@ export default function InstitutionSettingsWorkspace() {
               <label>{t("Timezone")}<input name="timezone" required defaultValue={settings.timezone} maxLength={60} /></label>
               <label>{t("Currency")}<input value={settings.currency} readOnly /></label>
               <label>{t("Receipt footer")}<textarea name="receipt_footer" maxLength={500} defaultValue={settings.receipt_footer ?? ""} /></label>
+              <label>{t("ID-card color theme")}
+                <select name="id_card_theme" defaultValue={settings.id_card_theme}>
+                  <option value="emerald">{t("Emerald")}</option>
+                  <option value="blue">{t("Blue")}</option>
+                  <option value="maroon">{t("Maroon")}</option>
+                </select>
+              </label>
+              <label>{t("ID-card footer")}<textarea name="id_card_footer" maxLength={200} defaultValue={settings.id_card_footer ?? ""} /></label>
+              <label>{t("ID-card layout")}
+                <select name="id_card_layout" defaultValue={settings.id_card_layout}>
+                  <option value="landscape">{t("Landscape")}</option>
+                  <option value="portrait">{t("Portrait")}</option>
+                </select>
+              </label>
               <button disabled={busy} type="submit">{busy ? t("Saving…") : t("Save settings")}</button>
             </form>
           ) : (

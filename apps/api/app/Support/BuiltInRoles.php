@@ -17,7 +17,7 @@ final class BuiltInRoles
             'students.create' => ['Students: admit', 'Submit student admission applications.'],
             'students.update' => ['Students: update', 'Update student profile information.'],
             'students.approve' => ['Students: approve admission', 'Approve or reject student admission applications.'],
-            'students.transfer' => ['Students: transfer', 'Change a student academic enrollment.'],
+            'students.transfer' => ['Students: transfer', 'Manage academic and cross-institution student transfers.'],
             'students.withdraw' => ['Students: withdraw', 'Withdraw a student from the institution.'],
             'students.readmit' => ['Students: readmit', 'Readmit a withdrawn student.'],
             'students.promote' => ['Students: promote', 'Promote or repeat students and record academic decisions.'],

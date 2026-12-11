@@ -197,7 +197,29 @@ final class AuthTenantAccessTest extends TestCase
             ->assertJsonPath('data.locale', 'en')
             ->assertJsonPath('data.date_format', 'd-m-Y')
             ->assertJsonPath('data.timezone', 'Asia/Dhaka')
-            ->assertJsonPath('data.currency', 'BDT');
+            ->assertJsonPath('data.currency', 'BDT')
+            ->assertJsonPath('data.id_card_theme', 'emerald')
+            ->assertJsonPath('data.id_card_footer', null)
+            ->assertJsonPath('data.id_card_layout', 'landscape');
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->patchJson('/api/v1/institution/settings', [
+                'locale' => 'bn',
+                'date_format' => 'Y-m-d',
+                'timezone' => 'Asia/Dhaka',
+                'receipt_footer' => 'Thank you',
+                'id_card_theme' => 'blue',
+                'id_card_footer' => 'Valid for the current academic year',
+                'id_card_layout' => 'portrait',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.locale', 'bn')
+            ->assertJsonPath('data.date_format', 'Y-m-d')
+            ->assertJsonPath('data.receipt_footer', 'Thank you')
+            ->assertJsonPath('data.id_card_theme', 'blue')
+            ->assertJsonPath('data.id_card_footer', 'Valid for the current academic year')
+            ->assertJsonPath('data.id_card_layout', 'portrait');
 
         $this->withToken($token)
             ->withHeader('X-Institution-ID', $institution->public_id)
@@ -208,15 +230,27 @@ final class AuthTenantAccessTest extends TestCase
                 'receipt_footer' => 'Thank you',
             ])
             ->assertOk()
-            ->assertJsonPath('data.locale', 'bn')
-            ->assertJsonPath('data.date_format', 'Y-m-d')
-            ->assertJsonPath('data.receipt_footer', 'Thank you');
+            ->assertJsonPath('data.id_card_theme', 'blue')
+            ->assertJsonPath('data.id_card_footer', 'Valid for the current academic year')
+            ->assertJsonPath('data.id_card_layout', 'portrait');
+
+        $this->withToken($token)
+            ->withHeader('X-Institution-ID', $institution->public_id)
+            ->patchJson('/api/v1/institution/settings', [
+                'locale' => 'bn',
+                'date_format' => 'Y-m-d',
+                'timezone' => 'Asia/Dhaka',
+                'id_card_theme' => 'neon',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('id_card_theme');
 
         $this->assertDatabaseHas('institution_settings', [
             'institution_id' => $institution->id,
             'locale' => 'bn',
             'date_format' => 'Y-m-d',
             'currency' => 'BDT',
+            'id_card_theme' => 'blue',
         ]);
         $this->assertDatabaseHas('audit_events', [
             'institution_id' => $institution->id,

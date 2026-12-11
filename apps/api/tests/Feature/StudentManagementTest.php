@@ -7,6 +7,7 @@ use App\Models\AcademicSection;
 use App\Models\AcademicSession;
 use App\Models\AcademicYear;
 use App\Models\Institution;
+use App\Models\InstitutionSetting;
 use App\Models\Membership;
 use App\Models\Role;
 use App\Models\Student;
@@ -785,8 +786,40 @@ final class StudentManagementTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.student.student_number', 'STU-RECORDS')
             ->assertJsonPath('data.institution.name', $this->institution->name)
+            ->assertJsonPath('data.institution.logo_available', false)
+            ->assertJsonPath('data.institution.logo_url', null)
+            ->assertJsonPath('data.institution.id_card_theme', 'emerald')
+            ->assertJsonPath('data.institution.id_card_footer', null)
+            ->assertJsonPath('data.institution.id_card_layout', 'landscape')
             ->assertJsonMissingPath('data.student.date_of_birth')
             ->assertJsonMissingPath('data.student.address');
+
+        InstitutionSetting::query()->create([
+            'public_id' => (string) Str::ulid(),
+            'institution_id' => $this->institution->id,
+            'locale' => 'en',
+            'date_format' => 'd-m-Y',
+            'timezone' => 'Asia/Dhaka',
+            'currency' => 'BDT',
+            'id_card_theme' => 'blue',
+            'id_card_footer' => 'Valid for the current academic year',
+            'id_card_layout' => 'portrait',
+        ]);
+        $logoPath = 'institutions/'.$this->institution->public_id.'/branding/logo.png';
+        Storage::disk('private')->put($logoPath, 'test-logo');
+        $this->institution->forceFill([
+            'logo_path' => $logoPath,
+            'logo_mime_type' => 'image/png',
+        ])->save();
+        $this->tenantRequest()
+            ->getJson("/api/v1/students/{$studentId}/id-card")
+            ->assertOk()
+            ->assertJsonPath('data.institution.logo_available', true)
+            ->assertJsonPath('data.institution.logo_url', '/api/v1/institution/logo')
+            ->assertJsonPath('data.institution.id_card_theme', 'blue')
+            ->assertJsonPath('data.institution.id_card_footer', 'Valid for the current academic year')
+            ->assertJsonPath('data.institution.id_card_layout', 'portrait');
+
         $this->assertDatabaseHas('audit_events', ['action' => 'student.scholarship_created']);
         $this->assertDatabaseHas('audit_events', ['action' => 'student.scholarship_approved']);
 
@@ -851,6 +884,178 @@ final class StudentManagementTest extends TestCase
         }
         $this->assertNotNull($membership);
         $this->assertNotNull($limitedUser);
+    }
+
+    public function test_cross_institution_transfer_requires_source_and_destination_approval(): void
+    {
+        $studentId = $this->admitStudent([
+            'student_number' => 'STU-CROSS-TRANSFER',
+            'roll_number' => '61',
+            'guardians' => [[
+                'full_name' => 'Transfer Guardian',
+                'relationship' => 'mother',
+                'phone' => '+8801700000061',
+                'email' => 'guardian-transfer@example.test',
+                'is_primary' => true,
+            ]],
+        ])->assertCreated()->json('data.id');
+        $this->tenantRequest()->postJson("/api/v1/students/{$studentId}/approve")->assertOk();
+
+        [$destination, $destinationToken] = $this->createTenant(
+            'Transfer Destination School',
+            'transfer-destination@example.test',
+        );
+        Auth::forgetGuards();
+        $destinationAcademic = $this->createAcademicStructure($destination, $destinationToken);
+        Auth::forgetGuards();
+        $transferId = $this->tenantRequest()
+            ->postJson("/api/v1/students/{$studentId}/cross-institution-transfers", [
+                'destination_institution_id' => $destination->public_id,
+                'consentor_name' => 'Transfer Guardian',
+                'consented_at' => now()->toDateString(),
+                'reason' => 'Family relocation',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'awaiting_source_approval')
+            ->assertJsonPath('data.request_reason', 'Family relocation')
+            ->assertJsonPath('data.snapshot.student.full_name', 'Test Student')
+            ->assertJsonPath('data.snapshot.guardians.0.full_name', 'Transfer Guardian')
+            ->assertJsonPath('data.snapshot.source_academic.institution_name', $this->institution->name)
+            ->assertJsonMissingPath('data.snapshot.documents')
+            ->assertJsonMissingPath('data.snapshot.attendance')
+            ->assertJsonMissingPath('data.snapshot.fees')
+            ->assertJsonMissingPath('data.snapshot.medical')
+            ->json('data.id');
+        $this->assertNotNull(DB::table('student_institution_transfers')
+            ->where('public_id', $transferId)
+            ->value('consent_attested_by'));
+
+        Auth::forgetGuards();
+        $this->withToken($destinationToken)
+            ->withHeader('X-Institution-ID', $destination->public_id)
+            ->getJson('/api/v1/student-transfers')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        Auth::forgetGuards();
+        $this->tenantRequest()
+            ->postJson("/api/v1/student-transfers/{$transferId}/source-approve")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'awaiting_destination_approval');
+
+        Auth::forgetGuards();
+        $this->withToken($destinationToken)
+            ->withHeader('X-Institution-ID', $destination->public_id)
+            ->getJson('/api/v1/student-transfers')
+            ->assertOk()
+            ->assertJsonPath('data.0.status', 'awaiting_destination_approval')
+            ->assertJsonPath('data.0.snapshot.student.full_name', 'Test Student');
+
+        $destinationStudentId = $this->withToken($destinationToken)
+            ->withHeader('X-Institution-ID', $destination->public_id)
+            ->postJson("/api/v1/student-transfers/{$transferId}/destination-decision", [
+                'decision' => 'accept',
+                'reason' => 'Transfer documents reviewed',
+                'academic_session_id' => $destinationAcademic['session'],
+                'class_id' => $destinationAcademic['class'],
+                'section_id' => $destinationAcademic['section'],
+                'roll_number' => '62',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'accepted')
+            ->json('data.destination_student_id');
+
+        $this->withToken($destinationToken)
+            ->withHeader('X-Institution-ID', $destination->public_id)
+            ->getJson("/api/v1/students/{$destinationStudentId}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'admitted')
+            ->assertJsonPath('data.full_name', 'Test Student')
+            ->assertJsonCount(1, 'data.guardians');
+        $this->withToken($destinationToken)
+            ->withHeader('X-Institution-ID', $destination->public_id)
+            ->getJson("/api/v1/students/{$destinationStudentId}/academic-history")
+            ->assertOk()
+            ->assertJsonPath('data.previous_schools.0.institution_name', $this->institution->name)
+            ->assertJsonPath('data.previous_schools.0.class_name', 'Class 5');
+
+        Auth::forgetGuards();
+        $this->tenantRequest()
+            ->getJson("/api/v1/students/{$studentId}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'withdrawn')
+            ->assertJsonPath('data.enrollments.0.status', 'withdrawn');
+        $this->assertDatabaseHas('student_institution_transfers', [
+            'source_institution_id' => $this->institution->id,
+            'destination_institution_id' => $destination->id,
+            'status' => 'accepted',
+        ]);
+        $this->assertDatabaseHas('audit_events', ['action' => 'student.cross_institution_transfer_accepted']);
+
+        [$otherInstitution, $otherToken] = $this->createTenant(
+            'Unrelated Transfer School',
+            'unrelated-transfer@example.test',
+        );
+        Auth::forgetGuards();
+        $this->withToken($otherToken)
+            ->withHeader('X-Institution-ID', $otherInstitution->public_id)
+            ->getJson('/api/v1/student-transfers')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+        $this->withToken($otherToken)
+            ->withHeader('X-Institution-ID', $otherInstitution->public_id)
+            ->postJson("/api/v1/student-transfers/{$transferId}/destination-decision", [
+                'decision' => 'reject',
+                'reason' => 'Unauthorized institution',
+            ])
+            ->assertNotFound();
+    }
+
+    public function test_rejected_cross_institution_transfer_leaves_source_student_unchanged(): void
+    {
+        $studentId = $this->admitStudent([
+            'student_number' => 'STU-CROSS-REJECT',
+            'roll_number' => '63',
+        ])->assertCreated()->json('data.id');
+        $this->tenantRequest()->postJson("/api/v1/students/{$studentId}/approve")->assertOk();
+        [$destination, $destinationToken] = $this->createTenant(
+            'Rejecting Destination School',
+            'rejecting-destination@example.test',
+        );
+
+        $transferId = $this->tenantRequest()
+            ->postJson("/api/v1/students/{$studentId}/cross-institution-transfers", [
+                'destination_institution_id' => $destination->public_id,
+                'consentor_name' => 'Guardian',
+                'consented_at' => now()->toDateString(),
+                'reason' => 'Family relocation',
+            ])
+            ->assertCreated()
+            ->json('data.id');
+        $this->tenantRequest()
+            ->postJson("/api/v1/student-transfers/{$transferId}/source-approve")
+            ->assertOk();
+
+        Auth::forgetGuards();
+        $this->withToken($destinationToken)
+            ->withHeader('X-Institution-ID', $destination->public_id)
+            ->postJson("/api/v1/student-transfers/{$transferId}/destination-decision", [
+                'decision' => 'reject',
+                'reason' => 'Destination capacity unavailable',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'rejected');
+
+        Auth::forgetGuards();
+        $this->tenantRequest()
+            ->getJson("/api/v1/students/{$studentId}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'admitted');
+        $this->assertDatabaseHas('student_institution_transfers', [
+            'public_id' => $transferId,
+            'status' => 'rejected',
+            'destination_student_id' => null,
+        ]);
     }
 
     public function test_database_prevents_cross_tenant_student_enrollments(): void

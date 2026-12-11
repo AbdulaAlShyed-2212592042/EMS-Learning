@@ -15,6 +15,9 @@ final class InstitutionSetting extends Model
         'timezone',
         'currency',
         'receipt_footer',
+        'id_card_theme',
+        'id_card_footer',
+        'id_card_layout',
     ];
 
     public function institution(): BelongsTo

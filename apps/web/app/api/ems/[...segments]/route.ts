@@ -32,6 +32,7 @@ const allowedRoots = new Set([
   "notices",
   "platform",
   "students",
+  "student-transfers",
   "support",
   "transport",
 ]);

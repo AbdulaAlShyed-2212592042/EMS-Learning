@@ -7,6 +7,7 @@ use App\Http\Requests\StorePreviousSchoolRecordRequest;
 use App\Http\Requests\StoreStudentScholarshipRequest;
 use App\Models\AcademicSession;
 use App\Models\Institution;
+use App\Models\InstitutionSetting;
 use App\Models\Student;
 use App\Models\StudentDocument;
 use App\Models\StudentPreviousSchoolRecord;
@@ -289,6 +290,9 @@ final class StudentAcademicRecordController
         ]);
         $enrollment = $record->enrollments->first();
         $institution = $this->institution($request);
+        $institutionSettings = InstitutionSetting::query()
+            ->where('institution_id', $institution->id)
+            ->first();
         $guardian = $record->guardians->first();
 
         return response()->json([
@@ -310,6 +314,11 @@ final class StudentAcademicRecordController
                     'type' => $institution->institution_type,
                     'phone' => $institution->phone,
                     'address' => $institution->address,
+                    'logo_available' => $institution->logo_path !== null,
+                    'logo_url' => $institution->logo_path !== null ? '/api/v1/institution/logo' : null,
+                    'id_card_theme' => $institutionSettings?->id_card_theme ?? 'emerald',
+                    'id_card_footer' => $institutionSettings?->id_card_footer,
+                    'id_card_layout' => $institutionSettings?->id_card_layout ?? 'landscape',
                 ],
                 'class' => $enrollment?->academicClass->name,
                 'section' => $enrollment?->section?->name,

@@ -156,6 +156,39 @@ interface Enrollment {
   change_reason: string | null;
 }
 
+interface InstitutionTransfer {
+  id: string;
+  status: string;
+  direction: "incoming" | "outgoing";
+  source_institution: string;
+  destination_institution: string;
+  consentor_name: string;
+  consented_at: string;
+  request_reason: string;
+  source_approved_at: string | null;
+  destination_decided_at: string | null;
+  decision_reason: string | null;
+  destination_student_id: string | null;
+  snapshot: {
+    student: {
+      full_name: string;
+      phone: string | null;
+      email: string | null;
+    };
+    guardians: Array<{
+      full_name: string;
+      phone: string | null;
+      relationship: string;
+    }>;
+    source_academic: {
+      institution_name: string;
+      class_name: string;
+      academic_session: string;
+      academic_year: string | null;
+    };
+  } | null;
+}
+
 interface Student {
   id: string;
   student_number: string;
@@ -272,6 +305,9 @@ export default function StudentManagement() {
   const [academic, setAcademic] = useState<AcademicStructure>(emptyAcademicStructure);
   const [academicTeachers, setAcademicTeachers] = useState<AcademicTeacherOption[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
+  const [institutionTransfers, setInstitutionTransfers] = useState<InstitutionTransfer[]>([]);
+  const [transferPage, setTransferPage] = useState(1);
+  const [transferLastPage, setTransferLastPage] = useState(1);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -307,6 +343,9 @@ export default function StudentManagement() {
     setAcademic(emptyAcademicStructure);
     setAcademicTeachers([]);
     setStudents([]);
+    setInstitutionTransfers([]);
+    setTransferPage(1);
+    setTransferLastPage(1);
     setSelectedStudent(null);
     setTotal(0);
     setPage(1);
@@ -448,6 +487,32 @@ export default function StudentManagement() {
     }
   }, [institutionId, isInstitutionAdmin]);
 
+  const loadInstitutionTransfers = useCallback(async (requestedPage = 1) => {
+    if (!institutionId || !isInstitutionAdmin) {
+      setInstitutionTransfers([]);
+      setTransferPage(1);
+      setTransferLastPage(1);
+      return;
+    }
+
+    try {
+      const params = new URLSearchParams({ page: String(requestedPage), per_page: "25" });
+      const response = await requestJson<ApiEnvelope<InstitutionTransfer[]>>(
+        `student-transfers?${params.toString()}`,
+        {},
+        institutionId,
+      );
+      setInstitutionTransfers(response.data);
+      setTransferPage(response.meta?.current_page ?? 1);
+      setTransferLastPage(response.meta?.last_page ?? 1);
+    } catch (requestError) {
+      setInstitutionTransfers([]);
+      setTransferPage(1);
+      setTransferLastPage(1);
+      setError(requestError instanceof Error ? requestError.message : "Could not load student transfers.");
+    }
+  }, [institutionId, isInstitutionAdmin]);
+
   const loadStudents = useCallback(async () => {
     if (!institutionId) {
       return;
@@ -495,6 +560,14 @@ export default function StudentManagement() {
       void loadAcademicTeachers();
     }
   }, [institutionId, isInstitutionAdmin, loadAcademicTeachers]);
+
+  useEffect(() => {
+    if (institutionId && isInstitutionAdmin) {
+      void loadInstitutionTransfers();
+    } else {
+      setInstitutionTransfers([]);
+    }
+  }, [institutionId, isInstitutionAdmin, loadInstitutionTransfers]);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -769,6 +842,103 @@ export default function StudentManagement() {
       await loadStudents();
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Transfer failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitCrossInstitutionTransfer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedStudent || !institutionId) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    try {
+      await requestJson(
+        `students/${encodeURIComponent(selectedStudent.id)}/cross-institution-transfers`,
+        {
+          method: "POST",
+          body: {
+            destination_institution_id: formString(data, "destination_institution_id").trim(),
+            consentor_name: formString(data, "consentor_name").trim(),
+            consented_at: formString(data, "consented_at"),
+            reason: formString(data, "reason").trim(),
+          },
+        },
+        institutionId,
+      );
+      form.reset();
+      setNotice("Cross-institution transfer requested. It must be approved by both institutions.");
+      await loadInstitutionTransfers();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Cross-institution transfer request failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function approveInstitutionTransfer(transferId: string) {
+    if (!institutionId) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await requestJson(
+        `student-transfers/${encodeURIComponent(transferId)}/source-approve`,
+        { method: "POST", body: {} },
+        institutionId,
+      );
+      setNotice("Source institution approved the transfer. The destination can now review it.");
+      await loadInstitutionTransfers();
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Source approval failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function decideInstitutionTransfer(
+    event: FormEvent<HTMLFormElement>,
+    transferId: string,
+    decision: "accept" | "reject",
+  ) {
+    event.preventDefault();
+    if (!institutionId) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const data = new FormData(event.currentTarget);
+    const body: Record<string, string> = {
+      decision,
+      reason: formString(data, "reason").trim(),
+    };
+    if (decision === "accept") {
+      body.academic_session_id = formString(data, "academic_session_id");
+      body.class_id = formString(data, "class_id");
+      body.roll_number = formString(data, "roll_number").trim();
+    }
+    try {
+      await requestJson(
+        `student-transfers/${encodeURIComponent(transferId)}/destination-decision`,
+        { method: "POST", body },
+        institutionId,
+      );
+      setNotice(
+        decision === "accept"
+          ? "Student transfer accepted and destination admission approved."
+          : "Student transfer rejected. The source student remains enrolled.",
+      );
+      await Promise.all([loadInstitutionTransfers(), loadStudents()]);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Destination decision failed.");
     } finally {
       setBusy(false);
     }
@@ -2013,6 +2183,123 @@ export default function StudentManagement() {
           </section>
 
           {isInstitutionAdmin && (
+            <section className="student-card">
+              <div className="section-heading">
+                <div>
+                  <h2>{t("Cross-institution transfer requests")}</h2>
+                  <p>{t("Review outgoing transfer attestations and incoming requests approved by their source institution.")}</p>
+                </div>
+                <button className="button-secondary" disabled={busy} onClick={() => void loadInstitutionTransfers()} type="button">
+                  {t("Refresh transfer requests")}
+                </button>
+              </div>
+              {institutionTransfers.length === 0 ? (
+                <p>{t("No cross-institution transfer requests.")}</p>
+              ) : (
+                <div className="transfer-request-list">
+                  {institutionTransfers.map((transfer) => (
+                    <article className="transfer-request" key={transfer.id}>
+                      <div className="section-heading">
+                        <div>
+                          <h3>{transfer.snapshot?.student.full_name ?? t("Student transfer request")}</h3>
+                          <p>
+                            {transfer.source_institution} → {transfer.destination_institution} ·{" "}
+                            {translateMessage(transfer.status)} · {formatDate(transfer.consented_at)}
+                          </p>
+                          <p>{t("Consent provided by")} {transfer.consentor_name}</p>
+                          <p>{t("Transfer reason")}: {transfer.request_reason}</p>
+                        </div>
+                        {transfer.direction === "outgoing" && transfer.status === "awaiting_source_approval" && (
+                          <button
+                            disabled={busy}
+                            onClick={() => void approveInstitutionTransfer(transfer.id)}
+                            type="button"
+                          >
+                            {t("Approve as source institution")}
+                          </button>
+                        )}
+                      </div>
+                      {transfer.snapshot && (
+                        <div className="transfer-snapshot">
+                          <p>
+                            {t("Academic summary")}: {transfer.snapshot.source_academic.class_name} ·{" "}
+                            {transfer.snapshot.source_academic.academic_session}
+                            {transfer.snapshot.source_academic.academic_year
+                              ? ` · ${transfer.snapshot.source_academic.academic_year}`
+                              : ""}
+                          </p>
+                          <p>
+                            {transfer.snapshot.student.phone ?? t("No phone")} ·{" "}
+                            {transfer.snapshot.student.email ?? t("No email")}
+                          </p>
+                          {transfer.snapshot.guardians.map((guardian, index) => (
+                            <p key={`${guardian.full_name}-${index}`}>
+                              {t("Guardian")}: {guardian.full_name} ({translateMessage(guardian.relationship)}) ·{" "}
+                              {guardian.phone ?? t("No phone")}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                      {transfer.direction === "incoming" && transfer.status === "awaiting_destination_approval" && (
+                        <div className="transfer-decisions">
+                          <form className="form-grid" onSubmit={(event) => void decideInstitutionTransfer(event, transfer.id, "accept")}>
+                            <h4 className="field-wide">{t("Accept and admit into this institution")}</h4>
+                            <label>{t("Academic session")}<select name="academic_session_id" required>
+                                <option value="">{t("Select session")}</option>
+                                {academic.sessions.filter((item) => item.status === "active" || item.status === "planned").map((item) => (
+                                  <option key={item.id} value={item.id}>{item.name}</option>
+                                ))}
+                              </select>
+                            </label>
+                            <label>{t("Class")}<select name="class_id" required>
+                                <option value="">{t("Select class")}</option>
+                                {academic.classes.filter((item) => item.status === "active").map((item) => (
+                                  <option key={item.id} value={item.id}>{item.name}</option>
+                                ))}
+                              </select>
+                            </label>
+                            <label>{t("Roll number")}<input name="roll_number" required /></label>
+                            <label className="field-wide">{t("Decision reason")}<input name="reason" required /></label>
+                            <div className="field-wide"><button disabled={busy || !academic.sessions.length || !academic.classes.length} type="submit">
+                              {t("Accept transfer and approve admission")}
+                            </button></div>
+                          </form>
+                          <form className="inline-form" onSubmit={(event) => void decideInstitutionTransfer(event, transfer.id, "reject")}>
+                            <label>{t("Rejection reason")}<input name="reason" required /></label>
+                            <button className="button-danger" disabled={busy} type="submit">{t("Reject transfer")}</button>
+                          </form>
+                        </div>
+                      )}
+                      {transfer.decision_reason && <p>{t("Decision reason")}: {transfer.decision_reason}</p>}
+                    </article>
+                  ))}
+                </div>
+              )}
+              {transferLastPage > 1 && (
+                <div className="pagination">
+                  <button
+                    className="button-secondary"
+                    disabled={busy || transferPage <= 1}
+                    onClick={() => void loadInstitutionTransfers(transferPage - 1)}
+                    type="button"
+                  >
+                    {t("Previous")}
+                  </button>
+                  <span>{t("Page")} {formatNumber(transferPage)} {t("of")} {formatNumber(transferLastPage)}</span>
+                  <button
+                    className="button-secondary"
+                    disabled={busy || transferPage >= transferLastPage}
+                    onClick={() => void loadInstitutionTransfers(transferPage + 1)}
+                    type="button"
+                  >
+                    {t("Next")}
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {isInstitutionAdmin && (
             <details className="student-card import-panel">
               <summary>{t("Bulk import admissions from CSV")}</summary>
               <p>{t("CSV rows are validated independently. Invalid rows are reported without discarding valid admissions.")}</p>
@@ -2163,6 +2450,25 @@ export default function StudentManagement() {
                     <label>{t("New roll")}<input name="roll_number" required /></label>
                     <label className="field-wide">{t("Reason")}<input name="reason" required /></label>
                     <div className="field-wide"><button disabled={busy} type="submit">{t("Record transfer")}</button></div>
+                  </form>
+                  <h3>{t("Cross-institution transfer")}</h3>
+                  <p className="field-hint">
+                    {t("This request shares only student identity/contact details, guardian details, and an academic summary. Photos, documents, attendance, fees, and medical data are not transferred.")}
+                  </p>
+                  <form className="form-grid" onSubmit={(event) => void submitCrossInstitutionTransfer(event)}>
+                    <label className="field-wide">{t("Destination institution public ID")}<input name="destination_institution_id" required /></label>
+                    <label>{t("Consent provided by")}<input
+                        defaultValue={selectedStudent.guardians.find((guardian) => guardian.is_primary)?.full_name ?? ""}
+                        name="consentor_name"
+                        required
+                      /></label>
+                    <label>{t("Consent date")}<input defaultValue={new Date().toISOString().slice(0, 10)} name="consented_at" required type="date" /></label>
+                    <label className="field-wide">{t("Transfer reason")}<input name="reason" required /></label>
+                    <label className="field-wide consent-attestation">
+                      <input name="consent_attested" required type="checkbox" />
+                      {t("I confirm that consent was obtained and attest to it as the source institution administrator.")}
+                    </label>
+                    <div className="field-wide"><button disabled={busy} type="submit">{t("Request cross-institution transfer")}</button></div>
                   </form>
                   <form className="inline-form withdrawal-form" onSubmit={(event) => { event.preventDefault(); const data = new FormData(event.currentTarget); void studentAction("withdraw", formString(data, "reason")); }}>
                     <label>{t("Withdrawal reason")}<input name="reason" required /></label>

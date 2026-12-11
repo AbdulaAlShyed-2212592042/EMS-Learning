@@ -204,6 +204,9 @@ final class InstitutionController
                 'timezone' => 'Asia/Dhaka',
                 'currency' => 'BDT',
                 'receipt_footer' => null,
+                'id_card_theme' => 'emerald',
+                'id_card_footer' => null,
+                'id_card_layout' => 'landscape',
             ]);
         }
         return response()->json(['data' => $this->settingsSummary($settings)]);
@@ -217,6 +220,9 @@ final class InstitutionController
             'date_format' => ['required', 'in:d-m-Y,Y-m-d,m/d/Y'],
             'timezone' => ['required', 'timezone:all'],
             'receipt_footer' => ['nullable', 'string', 'max:500'],
+            'id_card_theme' => ['sometimes', 'required', 'in:emerald,blue,maroon'],
+            'id_card_footer' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'id_card_layout' => ['sometimes', 'required', 'in:landscape,portrait'],
         ]);
         $settings = DB::transaction(function () use ($institution, $request, $auditLogger, $data): InstitutionSetting {
             $settings = InstitutionSetting::query()
@@ -226,6 +232,13 @@ final class InstitutionController
                 $settings = InstitutionSetting::query()->create([
                     'public_id' => (string) Str::ulid(),
                     'institution_id' => $institution->id,
+                    'locale' => 'en',
+                    'date_format' => 'd-m-Y',
+                    'timezone' => 'Asia/Dhaka',
+                    'currency' => 'BDT',
+                    'id_card_theme' => 'emerald',
+                    'id_card_footer' => null,
+                    'id_card_layout' => 'landscape',
                 ]);
             }
             $settings->fill([
@@ -234,6 +247,11 @@ final class InstitutionController
                 'timezone' => $data['timezone'],
                 'currency' => 'BDT',
                 'receipt_footer' => isset($data['receipt_footer']) ? trim($data['receipt_footer']) : null,
+                'id_card_theme' => $data['id_card_theme'] ?? $settings->id_card_theme,
+                'id_card_footer' => array_key_exists('id_card_footer', $data)
+                    ? (isset($data['id_card_footer']) ? trim($data['id_card_footer']) : null)
+                    : $settings->id_card_footer,
+                'id_card_layout' => $data['id_card_layout'] ?? $settings->id_card_layout,
             ]);
             $settings->save();
             $auditLogger->record(
@@ -603,6 +621,9 @@ final class InstitutionController
             'timezone' => $settings->timezone,
             'currency' => $settings->currency,
             'receipt_footer' => $settings->receipt_footer,
+            'id_card_theme' => $settings->id_card_theme,
+            'id_card_footer' => $settings->id_card_footer,
+            'id_card_layout' => $settings->id_card_layout,
         ];
     }
 

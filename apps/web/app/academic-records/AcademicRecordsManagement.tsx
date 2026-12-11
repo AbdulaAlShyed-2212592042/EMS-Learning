@@ -121,7 +121,17 @@ interface IdCard {
     primary_contact_name: string | null;
     primary_contact_phone: string | null;
   };
-  institution: { name: string; type: string; phone: string | null; address: string | null };
+  institution: {
+    name: string;
+    type: string;
+    phone: string | null;
+    address: string | null;
+    logo_available: boolean;
+    logo_url: string | null;
+    id_card_theme: "emerald" | "blue" | "maroon";
+    id_card_footer: string | null;
+    id_card_layout: "landscape" | "portrait";
+  };
   class: string | null;
   section: string | null;
   academic_session: string | null;
@@ -622,24 +632,28 @@ export default function AcademicRecordsManagement() {
     }
   }
 
-  async function loadReport(event?: FormEvent<HTMLFormElement>, page = 1) {
-    event?.preventDefault();
-    if (!institutionId) return;
+  function reportParameters(page: number, perPage: number): URLSearchParams {
     const params = new URLSearchParams({
       type: reportType,
       page: String(page),
-      per_page: "25",
+      per_page: String(perPage),
     });
     if (reportQuery.trim()) params.set("q", reportQuery.trim());
     if (reportSessionId && !["withdrawals", "readmissions"].includes(reportType)) {
       params.set("academic_session_id", reportSessionId);
     }
     if (reportStatus && reportType === "scholarships") params.set("status", reportStatus);
+    return params;
+  }
+
+  async function loadReport(event?: FormEvent<HTMLFormElement>, page = 1) {
+    event?.preventDefault();
+    if (!institutionId) return;
     setBusy(true);
     setError("");
     try {
       const result = await requestJson<Page<Record<string, unknown>>>(
-        `academic-reports/student-progression?${params.toString()}`,
+        `academic-reports/student-progression?${reportParameters(page, 25).toString()}`,
         {},
         institutionId,
       );
@@ -664,6 +678,49 @@ export default function AcademicRecordsManagement() {
     link.download = `student-${reportType}-page-${reportPageNumber}.csv`;
     link.click();
     URL.revokeObjectURL(link.href);
+  }
+
+  async function exportAllFilteredReport() {
+    if (!institutionId || !reportPage || reportPage.meta.total === 0) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const rows: Record<string, unknown>[] = [];
+      const filters = reportParameters(1, 100);
+      let page = 1;
+      let lastPage = 1;
+      do {
+        const params = new URLSearchParams(filters);
+        params.set("page", String(page));
+        const result = await requestJson<Page<Record<string, unknown>>>(
+          `academic-reports/student-progression?${params.toString()}`,
+          {},
+          institutionId,
+        );
+        rows.push(...result.data);
+        lastPage = result.meta.last_page;
+        page += 1;
+      } while (page <= lastPage);
+
+      if (rows.length === 0) return;
+      const columns = Object.keys(rows[0]);
+      const csv = [
+        columns.map(csvCell).join(","),
+        ...rows.map((row) => columns.map((column) => csvCell(row[column])).join(",")),
+      ].join("\r\n");
+      const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `student-${reportType}-filtered.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      setNotice("Full filtered report exported.");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Could not export the full report.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   function setTargetClass(
@@ -1172,10 +1229,20 @@ export default function AcademicRecordsManagement() {
                 <button disabled={!idCard} onClick={() => window.print()} type="button">{t("Print card")}</button>
               </div>
               {idCard ? (
-                <article className="student-id-card">
-                  <header><strong>{idCard.institution.name}</strong><small>{idCard.institution.address}</small></header>
+                <article className={`student-id-card theme-${idCard.institution.id_card_theme} layout-${idCard.institution.id_card_layout}`}>
+                  <header>
+                    {idCard.institution.logo_available && (
+                      <img
+                        alt={t("Institution logo")}
+                        src={`/api/ems/institution/logo?institution_id=${encodeURIComponent(institutionId)}`}
+                      />
+                    )}
+                    <strong>{idCard.institution.name}</strong>
+                    <small>{idCard.institution.address}</small>
+                  </header>
                   {idCard.student.photo_url && (
                     <img
+                      className="student-photo"
                       alt={`Photo of ${idCard.student.full_name}`}
                       src={`/api/ems/${idCard.student.photo_url.replace(/^\/api\/v1\//, "")}`}
                     />
@@ -1188,7 +1255,7 @@ export default function AcademicRecordsManagement() {
                     <dt>{t("Session")}</dt><dd>{idCard.academic_session ?? "—"}</dd>
                     <dt>{t("Contact")}</dt><dd>{idCard.student.phone ?? idCard.student.primary_contact_phone ?? "—"}</dd>
                   </dl>
-                  <footer>{idCard.institution.phone ?? idCard.student.primary_contact_name ?? ""}</footer>
+                  <footer>{idCard.institution.id_card_footer ?? idCard.institution.phone ?? idCard.student.primary_contact_name ?? ""}</footer>
                 </article>
               ) : <p role="status">{t("Loading ID-card details…")}</p>}
             </section>
@@ -1241,6 +1308,7 @@ export default function AcademicRecordsManagement() {
                     <span>{t("Page")}{" "}{formatNumber(reportPage.meta.current_page)} {t("of")}{" "}{formatNumber(reportPage.meta.last_page)} · {formatNumber(reportPage.meta.total)} {t("record(s)")}</span>
                     <button className="button-secondary" disabled={reportPageNumber >= reportPage.meta.last_page || busy} onClick={() => void loadReport(undefined, reportPageNumber + 1)} type="button">{t("Next")}</button>
                     <button className="button-secondary" disabled={reportPage.data.length === 0} onClick={exportReport} type="button">{t("Export current page CSV")}</button>
+                    <button className="button-secondary" disabled={busy || reportPage.meta.total === 0} onClick={() => void exportAllFilteredReport()} type="button">{t("Export all filtered results")}</button>
                   </div>
                 </>
               )}

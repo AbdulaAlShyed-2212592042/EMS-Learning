@@ -23,6 +23,7 @@ use App\Http\Controllers\InstitutionBranchCalendarController;
 use App\Http\Controllers\HostelController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentAcademicRecordController;
+use App\Http\Controllers\StudentInstitutionTransferController;
 use App\Http\Controllers\StudentDocumentController;
 use App\Http\Controllers\StudentImportExportController;
 use App\Http\Controllers\StudentProgressionController;
@@ -177,6 +178,14 @@ Route::prefix('v1')->group(function (): void {
                 ->middleware('permission:students.approve');
             Route::post('/students/{student}/transfer', [StudentController::class, 'transfer'])
                 ->middleware('permission:students.transfer');
+            Route::post('/students/{student}/cross-institution-transfers', [StudentInstitutionTransferController::class, 'store'])
+                ->middleware('permission:students.transfer');
+            Route::get('/student-transfers', [StudentInstitutionTransferController::class, 'index'])
+                ->middleware('permission:students.transfer');
+            Route::post('/student-transfers/{transfer}/source-approve', [StudentInstitutionTransferController::class, 'sourceApprove'])
+                ->middleware('permission:students.transfer');
+            Route::post('/student-transfers/{transfer}/destination-decision', [StudentInstitutionTransferController::class, 'decide'])
+                ->middleware(['permission:students.transfer', 'permission:students.approve']);
             Route::post('/students/{student}/withdraw', [StudentController::class, 'withdraw'])
                 ->middleware('permission:students.withdraw');
             Route::get('/students/{student}', [StudentController::class, 'show'])

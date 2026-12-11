@@ -111,6 +111,10 @@ All routes below require a bearer token, an active institution membership, `X-In
 | `POST` | `/students/{student-public-ulid}/approve` | `students.approve` | Approve a pending admission and activate its enrollment |
 | `POST` | `/students/{student-public-ulid}/reject` | `students.approve` | Reject a pending admission with a reason |
 | `POST` | `/students/{student-public-ulid}/transfer` | `students.transfer` | Close the active enrollment and create a new one, retaining history |
+| `POST` | `/students/{student-public-ulid}/cross-institution-transfers` | `students.transfer` | Request a source-attested transfer to another active institution |
+| `GET` | `/student-transfers` | `students.transfer` | List this institution's outgoing and eligible incoming transfer requests |
+| `POST` | `/student-transfers/{transfer-public-ulid}/source-approve` | `students.transfer` | Approve an outgoing transfer before its student details are shared with the destination |
+| `POST` | `/student-transfers/{transfer-public-ulid}/destination-decision` | `students.transfer` and `students.approve` | Reject a request or accept it and approve the new destination admission |
 | `POST` | `/students/{student-public-ulid}/withdraw` | `students.withdraw` | Withdraw a student and close the active enrollment |
 | `GET/POST` | `/students/{student-public-ulid}/documents` | `students.documents.read/write` | List/upload private admission documents |
 | `GET` | `/students/{student-public-ulid}/documents/{document-public-ulid}/download` | `students.documents.read` | Authorized private download |
@@ -149,6 +153,10 @@ Example:
 
 Admissions start in `pending` state. Approval, rejection, transfer, and withdrawal record status/audit history. A transfer preserves the previous enrollment and creates a new active enrollment. Rejected/withdrawn students cannot use the active transfer flow.
 
+The `/students/{student}/transfer` route is an intra-institution academic placement change. Cross-institution transfers use a separate two-approval workflow: a source administrator submits the destination institution's public ID, consentor name/date, and reason; that administrator's identity is recorded as the consent attestation. The source institution must approve before the destination can view the request or its data. A destination decision requires both `students.transfer` and `students.approve`; accepting requires a destination academic session, class, roll number, and reason, creates and approves a new destination student admission, and withdraws the source student in the same transaction. Rejection leaves the source admission and enrollment unchanged. The source student record, status history, and prior enrollment remain stored.
+
+Only student identity/contact fields, guardian names/contact/relationship, and a source institution/class/session/year summary are copied. Photos, uploaded documents, attendance, fees, and medical information are excluded. The destination records the source summary as previous-school history. At most one pending cross-institution transfer is allowed per source student; all transfer lookups are scoped to either the source or destination tenant. The authenticated `/students` UI supports consent attestation, source approval, destination acceptance/rejection, and request pagination. Authenticated browser acceptance remains pending.
+
 ### Student progression and academic records
 
 The following routes require an active tenant and the listed permission. Student, enrollment, session, scholarship, and document lookups are scoped to that tenant.
@@ -176,7 +184,7 @@ Previous-school documents use the existing private student-document upload endpo
 
 Scholarship values are either a positive BDT amount in minor units or a percentage from 0 to 100. Effective and expiry dates must fit the linked academic session. Scholarships require a separate approval permission and decision reason. Approved scholarships are applied automatically to eligible invoices within the approved cap; applications and invoice allocations remain auditable.
 
-The ID-card endpoint returns student name/ID/photo URL, active class/section/session, institution name/contact, and one primary contact. It intentionally omits date of birth and address. The web screen provides a basic print layout; configurable branding/layout selection and authenticated browser verification remain incomplete. Progression reports support `type`, search, and pagination; academic-session filtering applies to promotions, repetitions, transfers, and scholarships, while status filtering applies to scholarships. Withdrawal/readmission events do not currently have a direct enrollment/session link and therefore have no session filter. The web UI can export the current report page as formula-safe CSV; server-side full-result export is not implemented.
+The ID-card endpoint returns student name/ID/photo URL, active class/section/session, institution name/contact and uploaded institution-logo availability/URL, the configured emerald/blue/maroon theme, optional footer, landscape/portrait layout, and one primary contact. It intentionally omits date of birth and address. Institution administrators configure the branding in institution settings; the web print view uses those settings. Authenticated browser verification remains incomplete. Progression reports support `type`, search, and pagination; academic-session filtering applies to promotions, repetitions, transfers, and scholarships, while status filtering applies to scholarships. Withdrawal/readmission events do not currently have a direct enrollment/session link and therefore have no session filter. The web UI offers both current-page and all-filtered-result formula-safe CSV exports; full export retrieves the report pages using the same authorized tenant-scoped filters.
 
 ### Upload and CSV limits
 
@@ -188,7 +196,7 @@ The ID-card endpoint returns student name/ID/photo URL, active class/section/ses
 
 Academic session, class, and section records support validated updates; class/section capacity is optional. Department and subject codes are unique within an institution. Composite foreign keys and tenant-scoped lookup prevent linking an offering, section, teacher, or subject from another institution. Replacing a class's subject offerings ends current rows rather than deleting the offering history. Class-teacher assignment validation requires an active teacher and a section belonging to the selected class. Important academic changes are audit logged.
 
-Branches, academic calendars/holidays, and cross-institution transfer are not implemented. Student progression, previous-school records, scholarships, and basic print-card support have been added but are awaiting migration/test/browser verification.
+Branches and academic calendars/holidays are implemented in additive migration 34. Cross-institution student transfer is implemented in additive migration `2026_12_11_000003_create_student_institution_transfers.php` and API-tested. Student progression, previous-school records, scholarships, and print-card support have separate verification evidence below.
 
 Built-in institution roles are `institution_admin`, `accountant`, `teacher`, `student`, `parent`, and `librarian`. The registration flow assigns `institution_admin`; role/member invitation and self-service assignment workflows are not implemented yet.
 

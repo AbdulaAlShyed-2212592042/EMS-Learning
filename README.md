@@ -9,6 +9,7 @@ This repository is the source workspace for a multi-tenant Education Management 
 **Implementation is in progress.** Student Progression and Academic Records are verified; Fees & Payments is implemented with remaining acceptance gaps documented in the checklist. The English/Bengali localization foundation is being completed across the web interfaces, API validation, and Flutter readiness scaffold. Docker-based API, web, and PostgreSQL services are available for this workspace; native PHP, Node.js, and Flutter are not required.
 
 - [Implementation checklist](docs/IMPLEMENTATION_CHECKLIST.md) — requirement-level status, assumptions, blockers, milestones, and work log.
+- [Sector screenshot gallery](docs/screenshots/README.md) — full-page screenshots of all 18 web routes, indexed by sector.
 - [Authentication, tenant, academic, student, employee, and attendance API](docs/API_AUTH_TENANCY.md) — implemented endpoint contract, setup, and authorization behavior.
 - [Student academic records](http://localhost:3000/academic-records) — progression, enrollment lifecycle, previous-school records, scholarships, ID cards, and reports (authenticated workflow not yet verified).
 - [Product roadmap](ROADMAP.md) — implementation sequence.
