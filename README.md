@@ -80,7 +80,20 @@ Designed with security, accessibility, and institutional scalability in mind, EM
 
 ---
 
+<!-- School Life Visual -->
+<p align="center">
+  <img
+    src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1600&q=85"
+    alt="Students participating in school activities"
+    width="100%"
+  />
+</p>
 
+<p align="center">
+  <em>Empowering students, supporting educators, and simplifying school management.</em>
+</p>
+
+---
 
 # ✨ Core Modules
 
