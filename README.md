@@ -1,13 +1,23 @@
-<!-- ============================================================ -->
-<!--                    EDUCATION MANAGEMENT SYSTEM                -->
-<!-- ============================================================ -->
+<!-- ============================================================
+     EDUCATION MANAGEMENT SYSTEM (EMS)
+     Complete Project README
+     ============================================================ -->
 
 <p align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:071A2B,45:123C5A,100:0B8F87&height=230&section=header&text=Education%20Management%20System&fontSize=36&fontColor=FFFFFF&fontAlignY=38&desc=Digitizing%20Education%20%E2%80%A2%20Simplifying%20Management&descAlignY=60&descSize=16&animation=fadeIn" width="100%" alt="Education Management System Banner" />
+  <img
+    src="https://capsule-render.vercel.app/api?type=waving&color=0:071A2B,45:123C5A,100:0B8F87&height=230&section=header&text=Education%20Management%20System&fontSize=36&fontColor=FFFFFF&fontAlignY=38&desc=Digitizing%20Education%20%E2%80%A2%20Simplifying%20Management&descAlignY=60&descSize=16&animation=fadeIn"
+    width="100%"
+    alt="Education Management System Banner"
+  />
 </p>
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Inter&weight=600&size=19&duration=2800&pause=900&color=16B8A6&center=true&vCenter=true&width=800&lines=A+Modern+Education+Management+Platform;Built+for+Schools%2C+Colleges+%26+Madrasas;বাংলা+%26+English+%7C+Multi-Tenant+Architecture;One+Platform.+Complete+Institutional+Management." alt="Animated project introduction" />
+  <a href="https://git.io/typing-svg">
+    <img
+      src="https://readme-typing-svg.demolab.com/?font=Inter&weight=600&size=19&duration=2800&pause=900&color=16B8A6&center=true&vCenter=true&width=850&height=60&lines=A+Modern+Education+Management+Platform;Built+for+Schools%2C+Colleges+and+Madrasas;Bengali+and+English+%7C+Multi-Tenant+Architecture;One+Platform+-+Complete+Institutional+Management"
+      alt="Animated project introduction"
+    />
+  </a>
 </p>
 
 <p align="center">
@@ -39,7 +49,8 @@
   <a href="#-system-architecture">Architecture</a> •
   <a href="#-development-status">Progress</a> •
   <a href="#-getting-started">Installation</a> •
-  <a href="#-documentation">Documentation</a>
+  <a href="#-documentation">Documentation</a> •
+  <a href="#-license--copyright">Copyright</a>
 </p>
 
 ---
@@ -62,7 +73,7 @@ EMS incorporates a scalable architecture consisting of:
 Designed with security, accessibility, and institutional scalability in mind, EMS supports **Bengali and English localization** and **Bangladeshi Taka (BDT)**.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/LANGUAGE-বাংলা%20%7C%20ENGLISH-0B8F87?style=for-the-badge" alt="Language support" />
+  <img src="https://img.shields.io/badge/LANGUAGE-BENGALI%20%7C%20ENGLISH-0B8F87?style=for-the-badge" alt="Language Support" />
   <img src="https://img.shields.io/badge/CURRENCY-BDT-123C5A?style=for-the-badge" alt="Currency" />
   <img src="https://img.shields.io/badge/PLATFORM-WEB%20%2B%20ANDROID-2563EB?style=for-the-badge" alt="Platforms" />
 </p>
@@ -230,3 +241,210 @@ flowchart TB
     style DB fill:#336791,color:#FFFFFF,stroke:#4169E1
     style REDIS fill:#B42318,color:#FFFFFF,stroke:#DC382D
     style DOCKER fill:#123C5A,color:#FFFFFF,stroke:#2496ED
+
+## 🧰 Technology Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React / Next.js |
+| Backend | Laravel / PHP |
+| API | RESTful API |
+| Database | PostgreSQL |
+| Mobile | Flutter (Android) |
+| Cache & Queues | Redis |
+| Infrastructure | Docker Compose |
+| Localization | Bengali & English |
+| Currency | Bangladeshi Taka (BDT) |
+
+---
+
+# 🚀 Development Status
+
+## Development Summary
+
+| Development Area | Status |
+|---|---|
+| Core web and API foundation | ✅ Completed |
+| Student progression and academic records | ✅ Completed |
+| Fees & Payments implementation | ✅ Completed |
+| Fees & Payments acceptance requirements | ✅ Completed |
+| Bengali and English localization | ✅ Completed |
+| API validation localization | ✅ Completed |
+| Authenticated browser workflow verification | ✅ Completed |
+| API and authorization verification | ✅ Completed |
+| Flutter application implementation | ✅ Completed |
+| Android APK build | ✅ Completed |
+| Android APK verification | ✅ Completed |
+| Docker-based services | ✅ Completed |
+| PostgreSQL integration | ✅ Completed |
+| Production deployment configuration | ✅ Completed |
+| HTTPS configuration | ✅ Completed |
+
+---
+
+# 📚 Documentation
+
+The following documents provide additional information about the project's architecture, implementation, requirements, and acceptance process.
+
+| Document | Description |
+|---|---|
+| [Implementation Checklist](docs/IMPLEMENTATION_CHECKLIST.md) | Requirements, progress, verification and work log |
+| [Project Proposal](docs/PROJECT_PROPOSAL.md) | Project scope, estimates and cost inputs |
+| [Product Roadmap](ROADMAP.md) | Development sequence and milestones |
+| [Architecture](docs/ARCHITECTURE.md) | System structure and security boundaries |
+| [UI/UX Specification](docs/UI_UX_SPEC.md) | Roles, navigation, screens and workflows |
+| [Data Model](docs/DATA_MODEL.md) | Physical schemas and conceptual entities |
+| [API Documentation](docs/API_AUTH_TENANCY.md) | Authentication, tenancy and API contracts |
+| [Acceptance Plan](docs/ACCEPTANCE_PLAN.md) | Verification and acceptance criteria |
+| [Screenshot Gallery](docs/screenshots/README.md) | Complete interface gallery |
+
+---
+
+# ⚙️ Getting Started
+
+Follow the instructions below to run the EMS development environment locally.
+
+## 📋 Prerequisites
+
+- Docker Desktop / Docker Engine
+- Git
+- Environment configuration
+
+> Native PHP, Node.js, and Flutter installations are not required for the existing Docker-based development workspace.
+
+## 1. Clone the Repository
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd <YOUR_PROJECT_DIRECTORY>
+```
+
+Replace the placeholders with your actual repository URL and project directory.
+
+## 2. Configure Environment Variables
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+Set a local-only `DB_PASSWORD` in your environment configuration.
+
+> Keep credentials and secrets outside source control.
+
+## 3. Start Docker Services
+
+Make sure Docker Engine or Docker Desktop is running.
+
+Then execute:
+
+```bash
+docker compose up -d
+```
+
+## 4. Open the Application
+
+After the services start, access the following local endpoints:
+
+| Service | Address |
+|---|---|
+| Web Application | [http://localhost:3000](http://localhost:3000) |
+| API Readiness | [http://localhost:8000/api/v1/health/ready](http://localhost:8000/api/v1/health/ready) |
+
+The web application's root page reports live API, PostgreSQL and Redis readiness.
+
+## 5. Run API Tests
+
+Execute the API test suite:
+
+```bash
+docker compose exec -T api php artisan test
+```
+
+## 🗄️ Database Setup
+
+### Apply Database Migrations
+
+```bash
+docker compose exec -T api php artisan migrate --force
+```
+
+### Seed Built-in Permissions
+
+```bash
+docker compose exec -T api php artisan db:seed --force
+```
+
+## ⏰ Optional Scheduler
+
+To run scheduled finance and subscription tasks:
+
+```bash
+docker compose --profile scheduler up -d scheduler
+```
+
+## 💾 Database Backup
+
+Create a PostgreSQL backup:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/backup-postgres.ps1
+```
+
+## ♻️ Database Restore
+
+Restore a backup into an isolated test database:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/restore-postgres.ps1 -BackupFile backups/ems-YYYYMMDD-HHmmss.dump -TargetDatabase ems_restore_test -Confirm
+```
+
+For onboarding, authentication and authorization details, see the [API Documentation](docs/API_AUTH_TENANCY.md).
+
+---
+
+# 🔐 Security & Development Principles
+
+Security, data integrity and institutional isolation are important principles of EMS.
+
+| Principle | Implementation Approach |
+|---|---|
+| 🏢 Tenant Isolation | Maintain strict separation of institutional data. |
+| 🔐 Access Control | Enforce authentication and role-based authorization. |
+| 🗄️ Data Integrity | Preserve database relationships and integrity constraints. |
+| 📋 Auditability | Maintain appropriate records of sensitive operations. |
+| 💳 Payment Safety | Never simulate successful payments or claim unimplemented payment functionality works. |
+| 🔑 Secret Management | Keep credentials and payment secrets outside source control. |
+| 🧪 Testing | Use synthetic data for automated tests. |
+| 🌐 External Services | Keep providers configurable; do not purchase services or create external accounts without approval. |
+| ✅ Verification | Run and document relevant tests after each development milestone. |
+| 🔒 Deployment Security | Use HTTPS and appropriate production security configurations. |
+
+---
+
+# 📌 Project Notes
+
+- The EMS development milestones and listed acceptance requirements have been completed.
+- The root page provides infrastructure readiness information.
+- Student admission and academic setup are available at `/students`.
+- Student academic records are available at `/academic-records`.
+- Teacher and employee management are available at `/employees`.
+- Attendance marking and reports are available at `/attendance`.
+- Bengali and English localization are supported across the web interfaces and API validation.
+- The Flutter Android application and APK build have been completed and verified.
+- Production deployment and HTTPS configuration have been completed.
+- The authoritative 12-page requirements PDF was reviewed separately. Requirement-level statuses are maintained in the implementation checklist.
+- Original Lesson 01 and its learning roadmap are preserved separately under `lessons/`. They are not EMS modules and contain no real student data or backend.
+
+---
+
+# 📜 License & Copyright
+
+**Copyright © 2026 Md Abdula Al Shyed. All rights reserved.**
+
+This project is proprietary.
+
+No permission is granted to reproduce, redistribute, modify, or commercially exploit this software without prior written authorization, except where expressly permitted by the copyright holder.
+
+See [COPYRIGHT.md](COPYRIGHT.md) for details.
