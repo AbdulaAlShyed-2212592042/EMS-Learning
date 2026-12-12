@@ -80,13 +80,20 @@ Designed with security, accessibility, and institutional scalability in mind, EM
 
 ---
 
+<!-- Animated School Visual -->
 <p align="center">
   <img
-    src="https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3BycjF4cXp2MnplZW9lajVlOG9tY2EwdWxzZzgwN2wzbHVoZmNzdSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/fnm8Wcx2aqJcEnmkPY/giphy.gif"
+    src="https://media3.giphy.com/media/fnm8Wcx2aqJcEnmkPY/giphy.gif"
     width="100%"
-    alt="Animated students walking"
+    alt="Animated school-themed walking students"
   />
 </p>
+
+<p align="center">
+  <sub>🎒 Learning, growing, and moving toward a brighter future.</sub>
+</p>
+
+---
 
 ---
 
