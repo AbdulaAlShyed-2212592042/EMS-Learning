@@ -80,17 +80,12 @@ Designed with security, accessibility, and institutional scalability in mind, EM
 
 ---
 
-<!-- School Life Visual -->
 <p align="center">
   <img
-    src="https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1600&q=85"
-    alt="Students participating in school activities"
+    src="https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExM3BycjF4cXp2MnplZW9lajVlOG9tY2EwdWxzZzgwN2wzbHVoZmNzdSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/fnm8Wcx2aqJcEnmkPY/giphy.gif"
     width="100%"
+    alt="Animated students walking"
   />
-</p>
-
-<p align="center">
-  <em>Empowering students, supporting educators, and simplifying school management.</em>
 </p>
 
 ---
