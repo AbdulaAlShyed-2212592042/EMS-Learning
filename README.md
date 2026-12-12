@@ -88,6 +88,11 @@ EMS brings academic, administrative, and institutional operations together in on
   <tr>
     <td width="50%" valign="top">
 
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+
 ### 🎓 Academic Operations
 
 | Module | Description |
