@@ -242,6 +242,7 @@ flowchart TB
     style REDIS fill:#B42318,color:#FFFFFF,stroke:#DC382D
     style DOCKER fill:#123C5A,color:#FFFFFF,stroke:#2496ED
 
+    
 ## 🧰 Technology Stack
 
 | Layer | Technology |
