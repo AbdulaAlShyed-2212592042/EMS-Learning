@@ -193,38 +193,36 @@ EMS brings academic, administrative, and institutional operations together in on
 
 ---
 
-# 🏗️ System Architecture
+
+## 🏗️ System Architecture
 
 EMS follows a multi-layer architecture that connects web and mobile applications to a centralized backend and shared data infrastructure.
 
 ```mermaid
 flowchart TB
-
     subgraph CLIENT["CLIENT APPLICATIONS"]
-        WEB["🌐 Web Application<br/>React / Next.js"]
-        MOBILE["📱 Android Application<br/>Flutter"]
+        WEB["Web Application<br/>React / Next.js"]
+        MOBILE["Android Application<br/>Flutter"]
     end
 
     subgraph BACKEND["APPLICATION BACKEND"]
-        API["⚡ Laravel REST API"]
-        AUTH["🔐 Authentication & Authorization"]
-        TENANT["🏢 Multi-Tenant Isolation"]
-        SERVICES["📊 Business Logic & Services"]
+        API["Laravel REST API"]
+        AUTH["Authentication & Authorization"]
+        TENANT["Multi-Tenant Isolation"]
+        SERVICES["Business Logic & Services"]
     end
 
     subgraph INFRA["DATA & INFRASTRUCTURE"]
-        DB[("🐘 PostgreSQL")]
-        REDIS["⚡ Redis"]
-        DOCKER["🐳 Docker Compose"]
+        DB[("PostgreSQL")]
+        REDIS["Redis"]
+        DOCKER["Docker Compose"]
     end
 
     WEB --> API
     MOBILE --> API
-
     API --> AUTH
     AUTH --> TENANT
     TENANT --> SERVICES
-
     SERVICES --> DB
     SERVICES --> REDIS
 
@@ -241,9 +239,10 @@ flowchart TB
     style DB fill:#336791,color:#FFFFFF,stroke:#4169E1
     style REDIS fill:#B42318,color:#FFFFFF,stroke:#DC382D
     style DOCKER fill:#123C5A,color:#FFFFFF,stroke:#2496ED
+```
 
-    
 ## 🧰 Technology Stack
+
 
 | Layer | Technology |
 |---|---|
