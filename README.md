@@ -81,46 +81,62 @@ Designed with security, accessibility, and institutional scalability in mind, EM
 ---
 
 
+
 # ✨ Core Modules
 
 EMS brings academic, administrative, and institutional operations together in one platform.
 
 <table>
-  <tr>
-    <td width="50%" valign="top">
+  <thead>
+    <tr>
+      <th width="50%">🎓 Academic Operations</th>
+      <th width="50%">🏢 Institutional Operations</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td valign="top">
 
-### 🎓 Academic Operations
+**🎓 Student Management** — Student admission, enrollment and profiles
 
-| Module | Description |
-|---|---|
-| 🎓 Student Management | Student admission, enrollment and profiles |
-| 📚 Academic Records | Academic progression, history and reports |
-| 🕒 Attendance | Student and employee attendance |
-| 📅 Academic Calendar | Institutional schedules and events |
-| 🏫 Classroom | Classroom management |
-| 📝 Examinations | Examination management |
-| 📜 Student Certificates | Student certificate management |
+**📚 Academic Records** — Academic progression, history and reports
 
-    </td>
-    <td width="50%" valign="top">
+**🕒 Attendance** — Student and employee attendance
 
-### 🏢 Institutional Operations
+**📅 Academic Calendar** — Institutional schedules and events
 
-| Module | Description |
-|---|---|
-| 👨‍🏫 Employee Management | Teacher and staff administration |
-| ⚙️ Institution Settings | Institutional configuration |
-| 📢 Notice Board | Notices and announcements |
-| 🔐 Roles & Permissions | Role-based access control |
-| 💳 Finance | Fees and financial management |
-| 📖 Library | Library management |
-| 🚌 Transport | Transport management |
-| 🏠 Hostel | Hostel management |
-| 📦 Inventory | Institutional inventory |
-| ☁️ Platform Administration | Platform-level administration |
+**🏫 Classroom** — Classroom management
 
-    </td>
-  </tr>
+**📝 Examinations** — Examination management
+
+**📜 Student Certificates** — Student certificate management
+
+      </td>
+      <td valign="top">
+
+**👨‍🏫 Employee Management** — Teacher and staff administration
+
+**⚙️ Institution Settings** — Institutional configuration
+
+**📢 Notice Board** — Notices and announcements
+
+**🔐 Roles & Permissions** — Role-based access control
+
+**💳 Finance** — Fees and financial management
+
+**📖 Library** — Library management
+
+**🚌 Transport** — Transport management
+
+**🏠 Hostel** — Hostel management
+
+**📦 Inventory** — Institutional inventory
+
+**☁️ Platform Administration** — Platform-level administration
+
+      </td>
+    </tr>
+  </tbody>
 </table>
 
 ---
