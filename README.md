@@ -96,49 +96,29 @@ EMS brings academic, administrative, and institutional operations together in on
   <tbody>
     <tr>
       <td valign="top">
-
-**🎓 Student Management** — Student admission, enrollment and profiles
-
-**📚 Academic Records** — Academic progression, history and reports
-
-**🕒 Attendance** — Student and employee attendance
-
-**📅 Academic Calendar** — Institutional schedules and events
-
-**🏫 Classroom** — Classroom management
-
-**📝 Examinations** — Examination management
-
-**📜 Student Certificates** — Student certificate management
-
+        <strong>🎓 Student Management</strong> — Student admission, enrollment and profiles<br><br>
+        <strong>📚 Academic Records</strong> — Academic progression, history and reports<br><br>
+        <strong>🕒 Attendance</strong> — Student and employee attendance<br><br>
+        <strong>📅 Academic Calendar</strong> — Institutional schedules and events<br><br>
+        <strong>🏫 Classroom</strong> — Classroom management<br><br>
+        <strong>📝 Examinations</strong> — Examination management<br><br>
+        <strong>📜 Student Certificates</strong> — Student certificate management
       </td>
       <td valign="top">
-
-**👨‍🏫 Employee Management** — Teacher and staff administration
-
-**⚙️ Institution Settings** — Institutional configuration
-
-**📢 Notice Board** — Notices and announcements
-
-**🔐 Roles & Permissions** — Role-based access control
-
-**💳 Finance** — Fees and financial management
-
-**📖 Library** — Library management
-
-**🚌 Transport** — Transport management
-
-**🏠 Hostel** — Hostel management
-
-**📦 Inventory** — Institutional inventory
-
-**☁️ Platform Administration** — Platform-level administration
-
+        <strong>👨‍🏫 Employee Management</strong> — Teacher and staff administration<br><br>
+        <strong>⚙️ Institution Settings</strong> — Institutional configuration<br><br>
+        <strong>📢 Notice Board</strong> — Notices and announcements<br><br>
+        <strong>🔐 Roles &amp; Permissions</strong> — Role-based access control<br><br>
+        <strong>💳 Finance</strong> — Fees and financial management<br><br>
+        <strong>📖 Library</strong> — Library management<br><br>
+        <strong>🚌 Transport</strong> — Transport management<br><br>
+        <strong>🏠 Hostel</strong> — Hostel management<br><br>
+        <strong>📦 Inventory</strong> — Institutional inventory<br><br>
+        <strong>☁️ Platform Administration</strong> — Platform-level administration
       </td>
     </tr>
   </tbody>
 </table>
-
 ---
 
 # 🖥️ Interface Preview
