@@ -5,11 +5,15 @@
 </p>
 
 <p align="center">
-  <img src="assets/student-walking.gif" alt="Animated students walking to school" width="650" />
+  <img src="assets/student-walking.gif" alt="Students walking to school" width="650" />
 </p>
 
 <p align="center">
-  🎒 <em>Learning, growing, and moving toward a brighter future.</em>
+  <em>🎒 Learning, growing, and moving toward a brighter future.</em>
+</p>
+
+<p align="center">
+  <strong>Bilingual · Multi-Tenant · Web & Android · Docker-Based</strong>
 </p>
 
 ---
@@ -18,22 +22,148 @@
 
 The **Education Management System (EMS)** is a comprehensive, multi-tenant education management platform designed specifically for educational institutions in Bangladesh.
 
-EMS digitizes and simplifies institutional operations through a unified ecosystem covering student administration, academic management, employee records, attendance, examinations, financial operations, and institutional communication.
+The platform digitizes and simplifies institutional operations through a unified ecosystem covering student administration, academic management, employee records, attendance, examinations, financial operations, and institutional communication.
 
-The platform is built around a scalable, service-oriented architecture consisting of:
+EMS incorporates a scalable architecture consisting of:
 
-- Responsive web application
-- Laravel REST API
-- PostgreSQL database
-- Redis caching and queue infrastructure
-- Flutter Android application
-- Docker-based development and deployment environment
+- Responsive web application.
+- Laravel REST API.
+- PostgreSQL database.
+- Redis caching and queue infrastructure.
+- Flutter Android application.
+- Docker-based development and deployment environment.
 
-Designed with security, accessibility, and institutional scalability in mind, EMS supports **Bengali and English localization** and **Bangladeshi Taka (BDT)**.
+Designed with security, accessibility, and institutional scalability in mind, EMS supports Bengali and English localization and Bangladeshi Taka (BDT).
 
-| 🌐 Languages | 💳 Currency | 📱 Platforms |
+### 🌐 Platform Information
+
+| Language Support | Currency | Platforms |
 |:---:|:---:|:---:|
-| বাংলা · English | BDT (৳) | Web · Android |
+| 🇧🇩 Bengali | BDT (৳) | 🌐 Web |
+| 🇬🇧 English | Bangladeshi Taka | 📱 Android |
+
+---
+
+## 🏗️ System Overview Diagram
+
+EMS follows a multi-layer architecture connecting users, client applications, backend services, institutional modules, and centralized data infrastructure.
+
+The following diagram illustrates the complete EMS ecosystem and the relationships between its major components.
+
+### 📊 Complete Platform Architecture
+
+```mermaid
+flowchart TB
+    USERS["👥 PLATFORM USERS<br/>Students · Teachers · Staff · Administrators"]
+
+    subgraph CLIENT["📱 APPLICATION LAYER"]
+        direction LR
+        WEB["🌐 Web Application<br/>React / Next.js"]
+        MOBILE["📱 Android Application<br/>Flutter"]
+    end
+
+    subgraph CORE["⚙️ BACKEND & API LAYER"]
+        direction TB
+        API["Laravel REST API"]
+        AUTH["🔐 Authentication & Authorization"]
+        TENANT["🏢 Multi-Tenant Management"]
+    end
+
+    subgraph MODULES["✨ INSTITUTIONAL MANAGEMENT MODULES"]
+        direction TB
+
+        subgraph ACADEMIC["🎓 ACADEMIC OPERATIONS"]
+            direction LR
+            STUDENT["Student Management"]
+            RECORDS["Academic Records"]
+            ATTENDANCE["Attendance"]
+            CALENDAR["Academic Calendar"]
+            CLASSROOM["Classroom"]
+            EXAMS["Examinations"]
+            CERTIFICATES["Student Certificates"]
+        end
+
+        subgraph ADMIN["🏢 INSTITUTIONAL OPERATIONS"]
+            direction LR
+            EMPLOYEE["Employee Management"]
+            SETTINGS["Institution Settings"]
+            NOTICE["Notice Board"]
+            ROLES["Roles & Permissions"]
+            FINANCE["Finance & Payments"]
+            LIBRARY["Library"]
+            TRANSPORT["Transport"]
+            HOSTEL["Hostel"]
+            INVENTORY["Inventory"]
+            PLATFORM["Platform Administration"]
+        end
+    end
+
+    subgraph INFRA["🗄️ DATA & INFRASTRUCTURE"]
+        direction LR
+        DB[("PostgreSQL<br/>Database")]
+        REDIS[("Redis<br/>Cache & Queues")]
+        DOCKER["🐳 Docker<br/>Infrastructure"]
+    end
+
+    USERS --> WEB
+    USERS --> MOBILE
+
+    WEB --> API
+    MOBILE --> API
+
+    API --> AUTH
+    API --> TENANT
+
+    AUTH --> ACADEMIC
+    AUTH --> ADMIN
+    TENANT --> ACADEMIC
+    TENANT --> ADMIN
+
+    ACADEMIC --> DB
+    ADMIN --> DB
+    API --> REDIS
+
+    API --> DOCKER
+    DB --> DOCKER
+    REDIS --> DOCKER
+
+    classDef users fill:#e8f2ff,stroke:#3282ce,color:#17365d
+    classDef apps fill:#e8f0ff,stroke:#5276bd,color:#233b69
+    classDef backend fill:#e1f5e9,stroke:#299764,color:#174c35
+    classDef modules fill:#f0ebff,stroke:#8870c9,color:#392b68
+    classDef infrastructure fill:#fff2dc,stroke:#d69b32,color:#704b10
+
+    class USERS users
+    class WEB,MOBILE apps
+    class API,AUTH,TENANT backend
+    class STUDENT,RECORDS,ATTENDANCE,CALENDAR,CLASSROOM,EXAMS,CERTIFICATES,EMPLOYEE,SETTINGS,NOTICE,ROLES,FINANCE,LIBRARY,TRANSPORT,HOSTEL,INVENTORY,PLATFORM modules
+    class DB,REDIS,DOCKER infrastructure
+```
+
+### 🔄 Architecture Components
+
+| Layer | Technologies / Components | Responsibilities |
+|---|---|---|
+| User Layer | Students, Teachers, Staff, Administrators | Access institutional services |
+| Application Layer | React, Next.js, Flutter | Web and Android interfaces |
+| Backend Layer | Laravel REST API | Centralized business logic and API services |
+| Security Layer | Authentication, Authorization, Multi-Tenancy | Secure access and institutional isolation |
+| Academic Layer | Student, Academic Records, Attendance, Examinations | Academic operations |
+| Administrative Layer | Employees, Finance, Library, Transport, Hostel, Inventory | Institutional administration |
+| Data Layer | PostgreSQL, Redis | Persistent storage, caching, and queues |
+| Infrastructure Layer | Docker Compose | Containerized development and deployment |
+
+### 🧩 Architecture Highlights
+
+- **Multi-Tenant Architecture:** Supports multiple educational institutions with institutional data isolation.
+- **Centralized Backend:** Web and Android applications communicate through a unified Laravel REST API.
+- **Modular Design:** Academic and administrative functions are organized into dedicated modules.
+- **Bilingual Experience:** Supports Bengali and English across web interfaces and API validation.
+- **Data Management:** PostgreSQL provides persistent storage, while Redis supports caching and queues.
+- **Containerized Infrastructure:** Docker Compose provides a consistent development and deployment environment.
+- **Security:** Authentication, role-based authorization, and tenant isolation protect institutional operations.
+
+---
 
 ## ✨ Core Modules
 
@@ -47,7 +177,7 @@ EMS brings academic, administrative, and institutional operations together in on
 | 📅 **Academic Calendar** — Institutional schedules and events | 🔐 **Roles & Permissions** — Role-based access control |
 | 🏫 **Classroom** — Classroom management | 💳 **Finance** — Fees and financial management |
 | 📝 **Examinations** — Examination management | 📖 **Library** — Library management |
-| 📜 **Student Certificates** — Certificate management | 🚌 **Transport** — Transport management |
+| 📜 **Student Certificates** — Student certificate management | 🚌 **Transport** — Transport management |
 | | 🏠 **Hostel** — Hostel management |
 | | 📦 **Inventory** — Institutional inventory |
 | | ☁️ **Platform Administration** — Platform-level administration |
@@ -57,14 +187,18 @@ EMS brings academic, administrative, and institutional operations together in on
 ## 🖥️ Interface Preview
 
 <p align="center">
-  <strong>Bilingual Interface · 18 Sections · Responsive Web Application</strong>
+  <strong>Bilingual Interface · 18 Sections</strong>
 </p>
 
 Full-page screenshots captured on **December 11, 2026**.
 
-- Resolution: 1440 × 1000
-- Languages: Bengali and English
-- Coverage: 18 interface sections
+| Screenshot Information | Details |
+|---|---|
+| Resolution | 1440 × 1000 |
+| Bengali Interface | 🇧🇩 Supported |
+| English Interface | 🇬🇧 Supported |
+| Total Interface Sections | 18 |
+| Capture Type | Full-page screenshots |
 
 ### 📊 Dashboard
 
@@ -74,7 +208,7 @@ Full-page screenshots captured on **December 11, 2026**.
   <img src="screenshots/bengali/dashboard.png" alt="EMS Bengali Dashboard" width="100%" />
 </p>
 
-**🇬🇧 English Interface — English Dashboard**
+**🇬🇧 English Interface — Dashboard**
 
 <p align="center">
   <img src="screenshots/english/dashboard.png" alt="EMS English Dashboard" width="100%" />
@@ -82,7 +216,7 @@ Full-page screenshots captured on **December 11, 2026**.
 
 ### 🗂️ Explore All 18 Interface Sections
 
-| # | Sector | 🇧🇩 Bengali | 🇬🇧 English |
+| # | Sector | Bengali Interface | English Interface |
 |:---:|---|:---:|:---:|
 | 01 | Dashboard | [View](screenshots/bengali/dashboard.png) | [View](screenshots/english/dashboard.png) |
 | 02 | Student Management | [View](screenshots/bengali/student-management.png) | [View](screenshots/english/student-management.png) |
@@ -105,67 +239,20 @@ Full-page screenshots captured on **December 11, 2026**.
 
 ### 📸 Screenshot Information & Disclaimer
 
-- Screenshots represent the implemented application interfaces.
-- Both Bengali and English interfaces are included.
-- Screenshots are provided for demonstration and documentation purposes.
-- No real student personal information should be exposed in public screenshots.
+The screenshot gallery provides a visual representation of the EMS web application.
 
-[📂 Explore the Complete Screenshot Gallery](screenshots/)
+- Screenshots cover all 18 interface sections.
+- Both Bengali and English interfaces are included.
+- Full-page captures are provided for documentation and demonstration purposes.
+- Screenshots should use synthetic or appropriately anonymized data.
+
+**[📂 Explore the Complete Screenshot Gallery](screenshots/)**
 
 ---
 
-## 🏗️ System Architecture
-
-EMS follows a multi-layer architecture connecting web and mobile applications to a centralized backend and shared data infrastructure.
-
-```mermaid
-flowchart TB
-    subgraph CLIENT["Client Applications"]
-        WEB["Web Application<br/>React / Next.js"]
-        MOBILE["Android Application<br/>Flutter"]
-    end
-
-    subgraph BACKEND["Backend Services"]
-        API["Laravel REST API"]
-        AUTH["Authentication & Authorization"]
-        TENANT["Tenant Management"]
-        QUEUE["Background Jobs & Queues"]
-    end
-
-    subgraph DATA["Data Infrastructure"]
-        DB[("PostgreSQL")]
-        REDIS[("Redis Cache")]
-    end
-
-    WEB --> API
-    MOBILE --> API
-    API --> AUTH
-    API --> TENANT
-    API --> DB
-    API --> REDIS
-    API --> QUEUE
-    QUEUE --> REDIS
-    QUEUE --> DB
-
-    classDef client fill:#e8f2ff,stroke:#3282ce,color:#17365d
-    classDef backend fill:#e8f7ef,stroke:#299764,color:#174c35
-    classDef data fill:#fff3df,stroke:#d69b32,color:#704b10
-
-    class WEB,MOBILE client
-    class API,AUTH,TENANT,QUEUE backend
-    class DB,REDIS data
-```
-
-### Architecture Highlights
-
-- **Multi-tenancy:** Supports multiple educational institutions within a shared platform.
-- **Centralized API:** Web and Android applications communicate through a Laravel REST API.
-- **Persistent Storage:** PostgreSQL manages institutional and academic data.
-- **Performance:** Redis supports caching and queue infrastructure.
-- **Background Processing:** Queue workers handle asynchronous operations.
-- **Containerization:** Docker Compose provides a consistent development environment.
-
 ## 🧰 Technology Stack
+
+EMS combines modern web technologies, backend services, database infrastructure, and mobile development tools.
 
 | Layer | Technology |
 |---|---|
@@ -185,7 +272,7 @@ flowchart TB
 
 The EMS development milestones and listed acceptance requirements have been completed.
 
-### Development Summary
+### 📊 Development Summary
 
 | Development Area | Status |
 |---|:---:|
@@ -213,15 +300,15 @@ The following documents provide additional information about the project's archi
 
 | Document | Description |
 |---|---|
-| [Implementation Checklist](docs/implementation-checklist.md) | Requirements, progress, verification, and work log |
-| [Project Proposal](docs/project-proposal.md) | Project scope, estimates, and cost inputs |
-| [Product Roadmap](docs/product-roadmap.md) | Development sequence and milestones |
-| [Architecture](docs/architecture.md) | System structure and security boundaries |
-| [UI/UX Specification](docs/ui-ux-specification.md) | Roles, navigation, screens, and workflows |
-| [Data Model](docs/data-model.md) | Physical schemas and conceptual entities |
-| [API Documentation](docs/api-documentation.md) | Authentication, tenancy, and API contracts |
-| [Acceptance Plan](docs/acceptance-plan.md) | Verification and acceptance criteria |
-| [Screenshot Gallery](screenshots/) | Complete bilingual interface gallery |
+| Implementation Checklist | Requirements, progress, verification, and work log |
+| Project Proposal | Project scope, estimates, and cost inputs |
+| Product Roadmap | Development sequence and milestones |
+| Architecture | System structure and security boundaries |
+| UI/UX Specification | Roles, navigation, screens, and workflows |
+| Data Model | Physical schemas and conceptual entities |
+| API Documentation | Authentication, tenancy, and API contracts |
+| Acceptance Plan | Verification and acceptance criteria |
+| Screenshot Gallery | Complete interface gallery |
 
 ---
 
@@ -256,7 +343,7 @@ cp .env.example .env
 
 Set a local-only `DB_PASSWORD` in your environment configuration.
 
-**Important:** Keep credentials and secrets outside source control.
+> **Security:** Keep credentials and secrets outside source control.
 
 ### 3. Start Docker Services
 
@@ -327,7 +414,7 @@ Restore a backup into an isolated test database:
 powershell -ExecutionPolicy Bypass -File scripts/restore-postgres.ps1 -BackupFile backups/ems-YYYYMMDD-HHmmss.dump -TargetDatabase ems_restore_test -Confirm
 ```
 
-For onboarding, authentication, and authorization details, see the [API Documentation](docs/api-documentation.md).
+For onboarding, authentication, and authorization details, see the API Documentation.
 
 ---
 
@@ -381,7 +468,7 @@ See [COPYRIGHT.md](COPYRIGHT.md) for details.
 <p align="center">
   <strong>🎓 Education Management System</strong>
   <br/>
-  <em>Empowering educational institutions through technology.</em>
+  Empowering educational institutions through technology.
   <br/><br/>
-  © 2026 Md Abdula Al Shyed
+  <sub>Designed and developed by Md Abdula Al Shyed · © 2026</sub>
 </p>
