@@ -80,14 +80,10 @@ Designed with security, accessibility, and institutional scalability in mind, EM
 
 ---
 
+
 # ✨ Core Modules
 
 EMS brings academic, administrative, and institutional operations together in one platform.
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-
 
 <table>
   <tr>
